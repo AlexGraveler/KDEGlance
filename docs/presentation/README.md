@@ -139,3 +139,11 @@ All eight desktop compositions were individually approved on 28 November 2026.
 The four previously approved window-only captures are retained unchanged as
 permanent source materials. All twelve images are recorded in `approved.json`.
 Technical captures and unapproved candidates remain outside this directory.
+
+## Existing screenshot URLs
+
+At the owner's request, all eight existing `docs/screenshots/*.png` files were
+replaced with the approved desktop compositions on 28 November 2026. README uses
+these existing paths. Every alias is byte-identical to its approved original;
+`published_aliases` in the manifest records the mapping and the release checks
+verify both paths. Neither path may be regenerated or edited automatically.

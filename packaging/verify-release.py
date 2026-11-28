@@ -38,7 +38,12 @@ if manifest.exists():
   path=presentation/asset['file']
   assert path.is_file(), 'Missing approved screenshot: '+str(path)
   assert hashlib.sha256(path.read_bytes()).hexdigest()==asset['sha256'], 'Approved screenshot changed: '+str(path)
+  for alias in asset.get('published_aliases',[]):
+   path=root/alias
+   assert path.is_file(), 'Missing approved screenshot alias: '+alias
+   assert hashlib.sha256(path.read_bytes()).hexdigest()==asset['sha256'], 'Approved screenshot alias changed: '+alias
  print('Approved presentation assets unchanged:',len(approved))
+ print('Published screenshot aliases unchanged:',sum(len(a.get('published_aliases',[])) for a in approved))
 if args.archive:
  with tarfile.open(args.archive) as tar:
   names=tar.getnames()
@@ -57,6 +62,9 @@ if args.archive:
   for asset in approved:
    member=tar.getmember('kdeglance-'+version+'/docs/presentation/'+asset['file'])
    assert hashlib.sha256(tar.extractfile(member).read()).hexdigest()==asset['sha256'], 'Archive changed approved screenshot'
+   for alias in asset.get('published_aliases',[]):
+    member=tar.getmember('kdeglance-'+version+'/'+alias)
+    assert hashlib.sha256(tar.extractfile(member).read()).hexdigest()==asset['sha256'], 'Archive changed approved screenshot alias'
   assert 'kdeglance-'+version+'/packaging/arch/PKGBUILD' not in names, 'self-referential Arch checksum in source archive'
   for needed in ('CMakeLists.txt','VERSION','src/viewer/main.cpp','tests/fixtures/av1/av1.mkv','packaging/fedora/kdeglance.spec'):
    assert 'kdeglance-'+version+'/'+needed in names

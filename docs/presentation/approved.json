@@ -70,7 +70,10 @@
       "credit": "Luca Bravo / Unsplash",
       "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
       "license": "https://unsplash.com/license",
-      "composition": "Real Dolphin and KDEGlance in light desktop context; hardware device groups hidden"
+      "composition": "Real Dolphin and KDEGlance in light desktop context; hardware device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/01-Photo.png"
+      ]
     },
     {
       "file": "02-audio-desktop.png",
@@ -83,7 +86,10 @@
         1440
       ],
       "credit": "Original KDEGlance placeholder and locally generated demonstration audio",
-      "composition": "Real light-themed Dolphin behind the native player; hardware device groups hidden"
+      "composition": "Real light-themed Dolphin behind the native player; hardware device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/03-Audio blank.png"
+      ]
     },
     {
       "file": "03-video-desktop.png",
@@ -98,7 +104,10 @@
       "credit": "© Blender Foundation; Caminandes: Gran Dillama (2013), directed by Pablo Vazquez",
       "source_video": "https://studio.blender.org/projects/caminandes-2/",
       "license_information": "https://studio.blender.org/remixing/",
-      "composition": "Actual light Dolphin behind the native video preview, hardware groups hidden"
+      "composition": "Actual light Dolphin behind the native video preview, hardware groups hidden",
+      "published_aliases": [
+        "docs/screenshots/04-Video.png"
+      ]
     },
     {
       "file": "04-pdf-desktop.png",
@@ -114,7 +123,10 @@
       "credit": "Luca Bravo / Unsplash",
       "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
       "license": "https://unsplash.com/license",
-      "composition": "Actual light Dolphin behind full-page native PDF preview; hardware device groups hidden"
+      "composition": "Actual light Dolphin behind full-page native PDF preview; hardware device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/05-PDF.png"
+      ]
     },
     {
       "file": "05-syntax-desktop.png",
@@ -127,7 +139,10 @@
         1440
       ],
       "credit": "Original gallery.cpp demonstration source",
-      "composition": "Light Breeze syntax preview and real Dolphin; device groups hidden"
+      "composition": "Light Breeze syntax preview and real Dolphin; device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/08-syntax-highlighting.png"
+      ]
     },
     {
       "file": "06-markdown-desktop.png",
@@ -142,7 +157,10 @@
       "credit": "Luca Bravo / Unsplash",
       "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
       "license": "https://unsplash.com/license",
-      "composition": "Native light Markdown preview with real Dolphin; hardware device groups hidden"
+      "composition": "Native light Markdown preview with real Dolphin; hardware device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/06-Text.png"
+      ]
     },
     {
       "file": "07-settings-desktop.png",
@@ -155,7 +173,10 @@
         1440
       ],
       "credit": "Actual KDEGlance Settings UI; supporting photo thumbnails as credited for image desktop composition",
-      "composition": "Native light settings dialog and real Dolphin; hardware groups hidden"
+      "composition": "Native light settings dialog and real Dolphin; hardware groups hidden",
+      "published_aliases": [
+        "docs/screenshots/07-settings.png"
+      ]
     },
     {
       "file": "08-audio-cover-desktop.png",
@@ -170,7 +191,10 @@
       "credit": "Original generated ambient audio; cover photograph from Unsplash",
       "cover_source": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e",
       "license": "https://unsplash.com/license",
-      "composition": "Native audio player with embedded cover and real light Dolphin; device groups hidden"
+      "composition": "Native audio player with embedded cover and real light Dolphin; device groups hidden",
+      "published_aliases": [
+        "docs/screenshots/02-Audio cover.png"
+      ]
     }
   ]
 }

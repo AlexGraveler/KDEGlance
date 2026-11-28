@@ -25,9 +25,12 @@ These are permanent project assets, not generated build/test output.
 - Retain this policy in subsequent sessions and releases. Application changes
   which make an approved screenshot historical do not authorize replacing it.
 
-Legacy images in `docs/screenshots/` remain separate from this approved collection.
-Do not automatically replace those in README while preparing this presentation
-series. README changes for each new screenshot require that screenshot's approval.
+The eight files in `docs/screenshots/` are now published compatibility aliases of
+approved desktop compositions. `published_aliases` in `approved.json` records the
+mapping. These aliases have exactly the same preservation rules as the originals:
+never regenerate or replace them automatically, and keep their bytes identical
+to the corresponding approved source. Technical captures belong in build outputs,
+not in either documentation image directory.
 
 ## Presentation style
 

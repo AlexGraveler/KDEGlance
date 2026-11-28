@@ -48,13 +48,13 @@ See the [preservation policy](AGENTS.md) and [media credits](docs/presentation/R
 
 Frameless photo preview with the selected file visible in Dolphin.
 
-![Image preview](docs/presentation/01-image-desktop.png)
+![Image preview](docs/screenshots/01-Photo.png)
 
 ### Video preview
 
 Native playback with seeking, repeat, fullscreen and rotation controls.
 
-![Video preview](docs/presentation/03-video-desktop.png)
+![Video preview](docs/screenshots/04-Video.png)
 
 Film: [Caminandes: Gran Dillama](https://studio.blender.org/projects/caminandes-2/), © Blender Foundation.
 
@@ -62,37 +62,37 @@ Film: [Caminandes: Gran Dillama](https://studio.blender.org/projects/caminandes-
 
 Embedded artwork displayed by the audio player.
 
-![Audio with cover](docs/presentation/08-audio-cover-desktop.png)
+![Audio with cover](docs/screenshots/02-Audio%20cover.png)
 
 ### Audio without cover
 
 The original vector placeholder, seeking and independent audio repeat.
 
-![Audio without cover](docs/presentation/02-audio-desktop.png)
+![Audio without cover](docs/screenshots/03-Audio%20blank.png)
 
 ### PDF preview
 
 A complete document page in the clean, frameless PDF viewer.
 
-![PDF preview](docs/presentation/04-pdf-desktop.png)
+![PDF preview](docs/screenshots/05-PDF.png)
 
 ### Markdown preview
 
 Rendered headings, photographs, lists and quotations.
 
-![Markdown preview](docs/presentation/06-markdown-desktop.png)
+![Markdown preview](docs/screenshots/06-Text.png)
 
 ### Syntax highlighting
 
 Automatic C++ highlighting in the light theme.
 
-![Syntax highlighting](docs/presentation/05-syntax-desktop.png)
+![Syntax highlighting](docs/screenshots/08-syntax-highlighting.png)
 
 ### Settings
 
 A single-page settings dialog using the light system appearance.
 
-![Settings](docs/presentation/07-settings-desktop.png)
+![Settings](docs/screenshots/07-settings.png)
 
 ## Supported file types
 

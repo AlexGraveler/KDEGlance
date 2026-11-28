@@ -40,9 +40,10 @@ for p in (root/'docs/presentation').rglob('*'):
 files.add(pathlib.Path('AGENTS.md'))
 manifest=root/'docs/presentation/approved.json'
 for asset in json.loads(manifest.read_text())['assets']:
- p=root/'docs/presentation'/asset['file']
- if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=asset['sha256']:
-  raise SystemExit('Approved presentation asset missing or changed: '+asset['file'])
+ paths=[root/'docs/presentation'/asset['file']]+[root/a for a in asset.get('published_aliases',[])]
+ for p in paths:
+  if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=asset['sha256']:
+   raise SystemExit('Approved presentation asset missing or changed: '+str(p.relative_to(root)))
 archive=here/(name+'.tar.gz')
 with archive.open('wb') as raw,gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0) as zipped,tarfile.open(fileobj=zipped,mode='w') as tar:
  for relative in sorted(files):
