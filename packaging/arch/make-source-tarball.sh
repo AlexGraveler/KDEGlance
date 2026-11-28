@@ -4,7 +4,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 python3 - "$ROOT" "$HERE" <<'PY'
-import gzip,hashlib,io,os,pathlib,re,sys,tarfile
+import gzip,hashlib,io,json,os,pathlib,re,sys,tarfile
 root=pathlib.Path(sys.argv[1]);here=pathlib.Path(sys.argv[2])
 version=re.search(r'project\(kdeglance VERSION ([0-9.]+)',(root/'CMakeLists.txt').read_text()).group(1)
 name='kdeglance-'+version
@@ -34,6 +34,15 @@ for p in (root/'packaging/fedora').rglob('*'):
  if 'rpmbuild' in p.parts or '__pycache__' in p.parts:continue
  if p.is_file() and p.suffix in {'.py','.sh','.md','.spec'}:files.add(p.relative_to(root))
 for p in (root/'docs/screenshots').glob('*.png'):files.add(p.relative_to(root))
+# Approved presentation assets are immutable inputs, never generated outputs.
+for p in (root/'docs/presentation').rglob('*'):
+ if p.is_file():files.add(p.relative_to(root))
+files.add(pathlib.Path('AGENTS.md'))
+manifest=root/'docs/presentation/approved.json'
+for asset in json.loads(manifest.read_text())['assets']:
+ p=root/'docs/presentation'/asset['file']
+ if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=asset['sha256']:
+  raise SystemExit('Approved presentation asset missing or changed: '+asset['file'])
 archive=here/(name+'.tar.gz')
 with archive.open('wb') as raw,gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0) as zipped,tarfile.open(fileobj=zipped,mode='w') as tar:
  for relative in sorted(files):

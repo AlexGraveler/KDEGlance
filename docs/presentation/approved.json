@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "policy": "Approved presentation assets are permanent. No regeneration, replacement, editing or deletion without an explicit user instruction.",
+  "assets": [
+    {
+      "file": "01-image-preview.png",
+      "sha256": "3bb1c3cacb13b84eaf7b716e7895a9ac3a1fffb241e993f1eb35385c7d6ec319",
+      "approved_on": "2026-11-28",
+      "approval": "Да, это хороший кадр",
+      "feature": "Image preview: frameless window, filename overlay and image controls",
+      "dimensions": [
+        1440,
+        960
+      ],
+      "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
+      "credit": "Luca Bravo / Unsplash",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "file": "02-audio-preview.png",
+      "sha256": "be77318eba27fd8c796f350de2bb30fd647a3f6d7f1134ce047069850c4a92a2",
+      "approved_on": "2026-11-28",
+      "approval": "Да",
+      "feature": "Audio playback without embedded cover: vector placeholder, shared filename, seek and independent repeat control",
+      "dimensions": [
+        1440,
+        960
+      ],
+      "credit": "KDEGlance original placeholder; locally synthesized audio demonstration, no third-party artwork"
+    },
+    {
+      "file": "03-video-preview.png",
+      "sha256": "05cb2f4fa6b70f205b0be0bd0d931839d1a26216d7d588701d6c3c80d8d3b6e1",
+      "approved_on": "2026-11-28",
+      "approval": "Да",
+      "feature": "Video preview with native playback, seek, repeat, fullscreen and rotation controls",
+      "dimensions": [
+        1440,
+        810
+      ],
+      "credit": "© Blender Foundation; directed by Pablo Vazquez",
+      "source_video": "https://studio.blender.org/projects/caminandes-2/",
+      "license_information": "https://studio.blender.org/remixing/"
+    },
+    {
+      "file": "04-pdf-preview.png",
+      "sha256": "81a768cbdbd4ab74c94ff4aa67a87e57c0a53ebc686089e09584bb3b0c108e86",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Frameless PDF preview with readable typography, photograph and native filename overlay",
+      "dimensions": [
+        900,
+        1280
+      ],
+      "document": "Original one-page editorial sample Alpine Journal.pdf, embedded Noto fonts",
+      "credit": "Luca Bravo / Unsplash",
+      "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
+      "license": "https://unsplash.com/license"
+    },
+    {
+      "file": "01-image-desktop.png",
+      "sha256": "733b4f2bbead0686e5e861713130b6814f7f1b451a2e7779d9250640ea6fd5cc",
+      "approved_on": "2026-11-28",
+      "approval": "вот так отлично",
+      "feature": "Image preview in desktop context with real light-themed Dolphin behind it",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Luca Bravo / Unsplash",
+      "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
+      "license": "https://unsplash.com/license",
+      "composition": "Real Dolphin and KDEGlance in light desktop context; hardware device groups hidden"
+    },
+    {
+      "file": "02-audio-desktop.png",
+      "sha256": "a4c093620bee6c131b1b9d7b35ecbdf0a9da8abd49b2e6b58ac5637dee1bb96f",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Audio preview without cover in desktop context with real light Dolphin",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Original KDEGlance placeholder and locally generated demonstration audio",
+      "composition": "Real light-themed Dolphin behind the native player; hardware device groups hidden"
+    },
+    {
+      "file": "03-video-desktop.png",
+      "sha256": "e7eeb46a0155d907157e65faa960740afce1220db5435cf24fc0fb17b469a37b",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Video preview in desktop context with real light Dolphin and video thumbnails",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "© Blender Foundation; Caminandes: Gran Dillama (2013), directed by Pablo Vazquez",
+      "source_video": "https://studio.blender.org/projects/caminandes-2/",
+      "license_information": "https://studio.blender.org/remixing/",
+      "composition": "Actual light Dolphin behind the native video preview, hardware groups hidden"
+    },
+    {
+      "file": "04-pdf-desktop.png",
+      "sha256": "be7e92f687fbb835b4580c899c289b0e3469416fddfc72b886ed61f027d8e7d6",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Full-page PDF preview in desktop context with real light Dolphin and document thumbnails",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "document": "Original one-page Alpine Journal PDF with embedded Noto fonts; supporting PDF documents generated as original demonstration content",
+      "credit": "Luca Bravo / Unsplash",
+      "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
+      "license": "https://unsplash.com/license",
+      "composition": "Actual light Dolphin behind full-page native PDF preview; hardware device groups hidden"
+    },
+    {
+      "file": "05-syntax-desktop.png",
+      "sha256": "19ca493c3611291f475dcff2f10a37586cef10c9450bda842717fadac8393ecf",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Automatic C++ syntax highlighting in a light native preview with real Dolphin behind it",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Original gallery.cpp demonstration source",
+      "composition": "Light Breeze syntax preview and real Dolphin; device groups hidden"
+    },
+    {
+      "file": "06-markdown-desktop.png",
+      "sha256": "3586424bc06481846e11a58fff0791367e9c3f0fd03cb50b86b49bca0833217f",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Rendered Markdown with headings, photograph, lists and quotation in desktop context",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Luca Bravo / Unsplash",
+      "source_photo": "https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg",
+      "license": "https://unsplash.com/license",
+      "composition": "Native light Markdown preview with real Dolphin; hardware device groups hidden"
+    },
+    {
+      "file": "07-settings-desktop.png",
+      "sha256": "54292e447be4396adb050f96e8c6aff1a427373b315893ecdd650da639d96d88",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Native single-page KDEGlance settings in light system style with real Dolphin behind it",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Actual KDEGlance Settings UI; supporting photo thumbnails as credited for image desktop composition",
+      "composition": "Native light settings dialog and real Dolphin; hardware groups hidden"
+    },
+    {
+      "file": "08-audio-cover-desktop.png",
+      "sha256": "36e748036a8c21b8145fb28db040c4a2ddcc0fc3510e4576f03f6cfd201cfa30",
+      "approved_on": "2026-11-28",
+      "approval": "да",
+      "feature": "Audio playback with embedded cover art, real light Dolphin and matching cover thumbnail",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Original generated ambient audio; cover photograph from Unsplash",
+      "cover_source": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e",
+      "license": "https://unsplash.com/license",
+      "composition": "Native audio player with embedded cover and real light Dolphin; device groups hidden"
+    }
+  ]
+}

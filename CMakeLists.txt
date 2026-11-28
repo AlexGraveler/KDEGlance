@@ -98,3 +98,6 @@ install(DIRECTORY docs/screenshots/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs/scr
         FILES_MATCHING PATTERN "*.png")
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
+
+# Copy approved presentation assets verbatim; never regenerate them during builds.
+install(DIRECTORY docs/presentation/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs/presentation)

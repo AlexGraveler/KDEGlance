@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Verify release metadata and inspect an optional release source archive."""
-import argparse,json,pathlib,re,tarfile,xml.etree.ElementTree as ET
+import argparse,hashlib,json,pathlib,re,tarfile,xml.etree.ElementTree as ET
 from urllib.parse import unquote
 root=pathlib.Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser();parser.add_argument('--archive',type=pathlib.Path);args=parser.parse_args()
@@ -26,6 +26,19 @@ for name in ('hook/kdeglance_dolphinhook.json','menu/kdeglance_quicklook.json'):
  metadata=json.loads((root/'src/dolphin'/name).read_text())['KPlugin']
  assert metadata['Version']==version
 assert version in (root/'README.md').read_text() and version in (root/'RELEASE-NOTES.md').read_text()
+# Approved presentation screenshots are immutable release inputs. Fail on drift;
+# never regenerate a screenshot or refresh its recorded checksum here.
+presentation=root/'docs/presentation'
+manifest=presentation/'approved.json'
+approved=[]
+assert manifest.is_file(), 'Missing approved presentation manifest: '+str(manifest)
+if manifest.exists():
+ approved=json.loads(manifest.read_text())['assets']
+ for asset in approved:
+  path=presentation/asset['file']
+  assert path.is_file(), 'Missing approved screenshot: '+str(path)
+  assert hashlib.sha256(path.read_bytes()).hexdigest()==asset['sha256'], 'Approved screenshot changed: '+str(path)
+ print('Approved presentation assets unchanged:',len(approved))
 if args.archive:
  with tarfile.open(args.archive) as tar:
   names=tar.getnames()
@@ -41,6 +54,9 @@ if args.archive:
     content=tar.extractfile(member).read()
     assert str(pathlib.Path.home()).encode() not in content,member.name
     assert not re.search(rb'(?:gh[pousr]_[A-Za-z0-9_]{24,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)',content),member.name
+  for asset in approved:
+   member=tar.getmember('kdeglance-'+version+'/docs/presentation/'+asset['file'])
+   assert hashlib.sha256(tar.extractfile(member).read()).hexdigest()==asset['sha256'], 'Archive changed approved screenshot'
   assert 'kdeglance-'+version+'/packaging/arch/PKGBUILD' not in names, 'self-referential Arch checksum in source archive'
   for needed in ('CMakeLists.txt','VERSION','src/viewer/main.cpp','tests/fixtures/av1/av1.mkv','packaging/fedora/kdeglance.spec'):
    assert 'kdeglance-'+version+'/'+needed in names
