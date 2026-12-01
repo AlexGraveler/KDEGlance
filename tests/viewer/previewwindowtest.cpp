@@ -16,6 +16,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QWheelEvent>
+#include <QWindow>
 #include <cmath>
 
 using namespace KDEGlance;
@@ -44,6 +45,46 @@ private:
     }
 
 private Q_SLOTS:
+    void initialConfigureAfterAcknowledgement_data()
+    {
+        QTest::addColumn<QString>("lifecycle");
+        QTest::newRow("cold-window") << u"cold"_s;
+        QTest::newRow("reopened-window") << u"reopen"_s;
+        QTest::newRow("navigation-control") << u"navigate"_s;
+    }
+
+    void initialConfigureAfterAcknowledgement()
+    {
+        QFETCH(QString, lifecycle);
+        m_settings->setCloseOnFocusLoss(false);
+        if (lifecycle != u"cold"_s) {
+            open(u"tall.png"_s);
+            QVERIFY(waitFor([&] { return m_window->presentationReady(); }));
+            if (lifecycle == u"reopen"_s) m_window->closePreview();
+        }
+        m_window->setCoordinatedGeometry(true);
+        m_window->showItem(ViewerApp::makeItem(QUrl::fromLocalFile(path(u"wide.png"_s))), lifecycle != u"navigate"_s);
+        QVERIFY(waitFor([&] { return !m_window->geometryRequest().isEmpty(); }));
+        QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+        const auto request = m_window->geometryRequest();
+        const QSize target(request.value(u"width"_s).toInt(), request.value(u"height"_s).toInt());
+        // Wayland may expose the surface at its previous/provisional size.
+        // The D-Bus acknowledgement then arrives before the final configure.
+        m_window->resize(target + QSize(17, 13));
+        QApplication::processEvents();
+        m_window->geometryIssued(request.value(u"id"_s).toString(), 0, 0);
+        QVERIFY(!m_window->presentationReady());
+        QVERIFY(!m_window->currentView()->isVisible());
+        m_window->resize(target);
+        // resize() delivered a real QResizeEvent. No second Expose is
+        // guaranteed for an already exposed Wayland surface.
+        QVERIFY2(m_window->presentationReady(),
+                 "Content must be presented when the final configure follows the D-Bus acknowledgement");
+        QVERIFY(m_window->currentView()->isVisible());
+        QVERIFY(m_window->updatesEnabled());
+        QVERIFY(m_window->geometryRequest().isEmpty());
+    }
+
     void coordinatedNavigationKeepsManagedGeometry_data()
     {
         QTest::addColumn<bool>("fullscreen");

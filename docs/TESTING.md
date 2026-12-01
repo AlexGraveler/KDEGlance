@@ -1,4 +1,4 @@
-# Testing KDEGlance 2.1.0
+# Testing KDEGlance 2.1.1
 
 ## Build and mandatory checks
 

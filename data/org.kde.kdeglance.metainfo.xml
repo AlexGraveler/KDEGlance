@@ -23,6 +23,9 @@
     <category>Utility</category>
   </categories>
   <releases>
+    <release version="2.1.1" date="2026-12-01">
+      <description><p>Fixed an issue where files with leading whitespace in their names could display an empty, transparent preview window on KDE Plasma Wayland.</p></description>
+    </release>
     <release version="2.1.0" date="2026-11-23">
       <description><p>Add syntax highlighting, persistent Markdown mode, shared filenames, independent audio/video repeat, improved video zoom and a new audio placeholder. Retain the KWin and decoder lifecycle fixes from 2.0.4.</p></description>
     </release>

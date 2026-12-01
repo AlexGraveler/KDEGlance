@@ -2,7 +2,7 @@
 # Build from the pinned upstream release: makepkg -si
 
 pkgname=kdeglance
-pkgver=2.1.0
+pkgver=2.1.1
 pkgrel=1
 url="https://github.com/AlexGraveler/KDEGlance"
 pkgdesc="File previews for Dolphin: images, RAW, audio, video and documents"
@@ -50,7 +50,7 @@ makedepends=('cmake' 'ninja' 'pkgconf')
 checkdepends=('dbus' 'imagemagick' 'python' 'qpdf' 'desktop-file-utils' 'nodejs')
 install=kdeglance.install
 source=("${url}/releases/download/v${pkgver}/kdeglance-${pkgver}.tar.gz")
-sha256sums=('9d843819cd64a692e891dd45a52c3f173f1aed3b4db968056cf2a2a8155d482e')
+sha256sums=('7dc0e844a0d0cac0e3355dbe0b1d5b0079b5b4f819beb981230ca75d6ae10926')
 
 prepare() {
   # Fail on an unexpected archive layout/version instead of building another ref.

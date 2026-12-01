@@ -433,7 +433,13 @@ void ViewerApp::DiscardPhotoZoomPlacement()
 
 QString ViewerApp::WaitForGeometry(const QString &windowToken,const QString &caption)
 {
-    if(caption!=m_window->windowTitle() && !caption.startsWith(m_window->windowTitle()+u" <"_s))
+    // KWin's WaylandWindow::setCaption() simplifies whitespace. The title
+    // contains a filename, so a valid leading space, tab or repeated space
+    // must not make the initial geometry handshake look like a stale window.
+    // Normalize only this comparison; keep the actual URL/path/title intact.
+    const QString title = m_window->windowTitle().simplified();
+    const QString compositorCaption = caption.simplified();
+    if(compositorCaption!=title && !compositorCaption.startsWith(title+u" <"_s))
         return u"{\"ignored\":true}"_s;
     if(m_closedGeometryTokens.contains(windowToken)) return u"{}"_s;
     if(!calledFromDBus()) return u"{}"_s;

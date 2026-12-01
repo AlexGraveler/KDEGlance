@@ -1,23 +1,20 @@
-# KDEGlance 2.1.0 release validation
+# KDEGlance 2.1.1 release validation
 
-Date: 2026-11-23. Release base: v2.0.4 (36ac3bf), a normal descendant of
-v2.0.3/v2.0.2/v2.0.1/v2.0.0. Accepted local features were merged using v2.0.2
-as the three-way base. No prior release/tag is moved or replaced.
+Date: 2026-12-01. Release base: v2.1.0, with its approved presentation assets.
+Application changes are limited to the accepted initial-presentation fixes in
+ViewerApp/PreviewWindow and their regression tests. UI and feature code is retained.
 
-The project owner reports all 18 manual acceptance checks passed on the accepted
-pre-release build, and 18/18 automated suites previously passed. Final package
-build/test output, per-platform checks, artifact hashes and limitations are
-recorded in the release's attached VALIDATION.md; source presence alone is not
-reported as GUI acceptance. Existing historical validation remains in Git history
-and the distribution-specific reports.
+Regression coverage exercises normalized KWin captions through real asynchronous
+D-Bus calls, unchanged original paths/titles, stale-caption rejection, cold and
+reopened windows, navigation, and acknowledgement-before-configure ordering.
+The accepted fix passed all 18 local CTest suites and 192 native Wayland
+open/navigation checks, including the original leading-space JPEG. A dedicated
+Dolphin passed 29 installed-service checks, including 12 repeated Space opens.
+Desktop input in those checks is synthetic Qt input, not physical-seat acceptance.
 
-The release retains coordinated initial geometry, fractional-scale/cursor math,
-stale KWin long-poll renewal and deferred decoder-error cleanup from 2.0.3/2.0.4.
-New behavior has tests for syntax/theme changes, Markdown persistence, shared
-filenames, controls hiding, media zoom and independent repeat/reset.
-
-The CachyOS binary requires x86-64-v3, Qt >= 6.12.0 and compatible rolling
-libraries. Other systems should build the source or use a matching RPM only
-when that package appears in the release assets and its validation is listed.
-LibreOffice is optional; only converter-specific tests skip when it is absent.
-No global KWin shortcuts, KDE settings or MIME associations are changed.
+Final release-package build/test logs, exact per-platform results, artifact hashes
+and limitations are attached as VALIDATION.md and SHA256SUMS to v2.1.1.
+A package is reported as built only when its actual build and tests succeed.
+Fedora container checks do not constitute native Fedora Plasma desktop acceptance.
+The CachyOS binary requires x86-64-v3, Qt >= 6.12.1 and compatible rolling libraries.
+LibreOffice remains optional. Approved screenshots are copied byte for byte.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           kdeglance
-Version:        2.1.0
+Version:        2.1.1
 Release:        1%{?dist}
 Summary:        Quick Look style file previews for Dolphin
 License:        GPL-3.0-or-later
@@ -102,6 +102,9 @@ QT_QPA_PLATFORM=offscreen %ctest --output-on-failure --timeout 900
 %{_datadir}/kdeglance/
 
 %changelog
+* Tue Dec 01 2026 KDEGlance contributors - 2.1.1-1
+- Fixed an issue where files with leading whitespace in their names could display an empty, transparent preview window on KDE Plasma Wayland.
+
 * Mon Nov 23 2026 KDEGlance contributors - 2.1.0-1
 - Release 2.1.0 with syntax highlighting, Markdown memory and shared filename UI
 - Improve media zoom/controls and add independent audio/video repeat

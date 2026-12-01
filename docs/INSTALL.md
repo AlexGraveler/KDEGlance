@@ -1,4 +1,4 @@
-# Install, update and remove KDEGlance 2.1.0
+# Install, update and remove KDEGlance 2.1.1
 
 ## Binary package
 
@@ -7,7 +7,7 @@ The release supplies a tested CachyOS/Arch **x86_64** package. Download it from
 release checksums, then install it using the system package manager:
 
 ```bash
-sudo pacman -U ./kdeglance-2.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./kdeglance-2.1.1-1-x86_64.pkg.tar.zst
 ```
 
 Pacman resolves the declared dependencies. Close and reopen Dolphin afterward;
@@ -21,7 +21,7 @@ retains its normal meaning. The context menu also offers KDEGlance: Quick Look.
 ## Build an Arch package from source
 
 Use a regular user account with `base-devel` and Git installed. The recipe is
-pinned to the official v2.1.0 source archive and runs its tests automatically.
+pinned to the official v2.1.1 source archive and runs its tests automatically.
 
 **Without LibreOffice:**
 
@@ -73,7 +73,7 @@ The authoritative list is `packaging/arch/PKGBUILD`.
 
 LibreOffice is an optional runtime and test converter, never a required build dependency.
 
-The supplied CachyOS binary targets x86-64-v3 and Qt >= 6.12.0. Build from source
+The supplied CachyOS binary targets x86-64-v3 and Qt >= 6.12.1. Build from source
 on other CPU/Qt combinations. The binary package records its build-time Qt version as a minimum runtime
 dependency; source builds retain the CMake Qt 6.8 minimum. Qt plugins built against
 a newer Qt minor cannot be loaded by an older Qt runtime.

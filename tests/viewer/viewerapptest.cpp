@@ -17,6 +17,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QWheelEvent>
+#include <QDBusPendingCallWatcher>
+#include <QDBusConnection>
+#include <QDBusPendingReply>
+#include <QScopeGuard>
 #include <QtTest/qtestwheel.h>
 
 using namespace KDEGlance;
@@ -36,6 +40,75 @@ private:
     }
 
 private Q_SLOTS:
+    void compositorCaptionMustNotBlockInitialPresentation_data()
+    {
+        QTest::addColumn<QString>("filename");
+        QTest::newRow("plain") << u"ordinary.png"_s;
+        QTest::newRow("leading-space") << u" 1.png"_s;
+        QTest::newRow("repeated-spaces") << u"a  b.png"_s;
+        QTest::newRow("space-before-extension") << u"photo .png"_s;
+        QTest::newRow("tab") << u"a\tb.png"_s;
+        QTest::newRow("newline") << u"a\nb.png"_s;
+        QTest::newRow("unicode-space") << u"\u00a0a\u2003b.png"_s;
+    }
+
+    void compositorCaptionMustNotBlockInitialPresentation()
+    {
+        QFETCH(QString, filename);
+        QTemporaryDir files;
+        const QString file = files.filePath(filename);
+        QVERIFY(twoColorImage(384, 216).save(file));
+        ViewerApp app;
+        app.settings()->setCloseOnFocusLoss(false);
+        QVERIFY(app.registerOnBus());
+        const auto unregister = qScopeGuard([] {
+            auto bus = QDBusConnection::sessionBus();
+            bus.unregisterObject(u"/Viewer"_s);
+            bus.unregisterService(u"org.kde.kdeglance"_s);
+        });
+        auto *window = app.window();
+        window->setCoordinatedGeometry(true);
+        const auto url = QUrl::fromLocalFile(file).toString();
+        // Exercise both a cold surface and reuse of the same hidden window.
+        for (int cycle = 0; cycle < 2; ++cycle) {
+            // Drive the real window with coordination enabled explicitly:
+            // ViewerApp::Open intentionally disables KWin on offscreen QPA.
+            window->showItem(ViewerApp::makeItem(QUrl::fromLocalFile(file)), true);
+            QVERIFY(waitFor([&] { return !window->geometryRequest().isEmpty(); }));
+            const auto request = window->geometryRequest();
+            const auto message = QDBusMessage::createMethodCall(u"org.kde.kdeglance"_s, u"/Viewer"_s,
+                u"org.kde.kdeglance.Viewer"_s, u"WaitForGeometry"_s);
+            // KWin WaylandWindow::setCaption uses QString::simplified().
+            // Include its existing shortcut suffix allowance on reuse too.
+            const QString caption = window->windowTitle().simplified() + (cycle ? u" <2>"_s : QString());
+            auto call = message;
+            call.setArguments({u"test-window"_s, caption});
+            QDBusPendingCallWatcher pending(QDBusConnection::sessionBus().asyncCall(call, 1000));
+            QVERIFY(waitFor([&] { return pending.isFinished(); }));
+            QDBusPendingReply<QString> reply = pending;
+            QVERIFY2(!reply.isError(), qPrintable(reply.error().message()));
+            const auto delivered = QJsonDocument::fromJson(reply.value().toUtf8()).object();
+            QCOMPARE(delivered.value(u"id"_s), request.value(u"id"_s));
+            window->geometryIssued(request.value(u"id"_s).toString(), 0, 0);
+            QVERIFY(waitFor([&] { return window->presentationReady(); }));
+            QVERIFY(window->imageView()->isVisible());
+            QVERIFY(window->imageView()->hasImage());
+            // The normalization is only for the compositor handshake.
+            QCOMPARE(window->currentItem().path, file);
+            QCOMPARE(window->windowTitle(), filename + u" — KDEGlance"_s);
+            QCOMPARE(window->currentItem().url.toString(), url);
+            app.Close();
+            QVERIFY(!window->isVisible());
+        }
+    }
+
+    void staleCompositorCaptionIsStillRejected()
+    {
+        ViewerApp app;
+        app.window()->setWindowTitle(u"  current  file.png — KDEGlance"_s);
+        QCOMPARE(app.WaitForGeometry(u"old-window"_s, u"other.png — KDEGlance"_s), u"{\"ignored\":true}"_s);
+    }
+
     void wheelZoomSurvivesImageNavigation_data()
     {
         QTest::addColumn<bool>("scrollSequence");

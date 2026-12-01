@@ -1000,9 +1000,12 @@ void PreviewWindow::resizeEvent(QResizeEvent *event)
         m_current->setGeometry(rect());
     }
     layoutOverlays();
-    if(!m_geometryRequest.isEmpty() && isVisible()
-        && (m_geometryRequest.value(u"kind"_s)==u"zoom"_s || !m_previousFrame.isNull())) {
-        if(!m_geometryIssued) setUpdatesEnabled(false);
+    if(!m_geometryRequest.isEmpty() && isVisible()) {
+        // The D-Bus acknowledgement can precede this final Wayland resize.
+        // A cold/reopened window has no previous frame, but still needs to
+        // commit its initial presentation here; another Expose is not assured.
+        const bool preserveFrame = m_geometryRequest.value(u"kind"_s)==u"zoom"_s || !m_previousFrame.isNull();
+        if(preserveFrame && !m_geometryIssued) setUpdatesEnabled(false);
         tryCommitGeometry();
     }
 }

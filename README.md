@@ -1,4 +1,4 @@
-# KDEGlance 2.1.0
+# KDEGlance 2.1.1
 
 Quick Look-style file previews for **Dolphin on KDE Plasma 6**. Select a file and
 press **Space** to inspect it in a minimal, frameless window. Browse the folder
@@ -11,7 +11,7 @@ Arch Linux with equivalent dependencies and Fedora 44 KDE Plasma share one
 codebase. Fedora RPM build instructions are included; availability of tested
 binary packages is recorded separately for each platform.
 
-[Downloads and releases](https://github.com/AlexGraveler/KDEGlance/releases) ·
+[Downloads and releases](https://github.com/AlexGraveler/KDEGlance/releases/tag/v2.1.1) ·
 [Release notes](RELEASE-NOTES.md) · [Installation](docs/INSTALL.md) ·
 [Validation](docs/RELEASE-VALIDATION.md)
 
@@ -241,13 +241,13 @@ The syntax-highlighting option includes a large-file performance warning.
 ## Fedora 44 / Fedora 45
 
 Fedora packaging shares the complete source with Arch/CachyOS, including the
-2.0.4 KWin and decoder fixes. Use the matching RPM **if listed among the 2.1.0
+2.0.4 KWin and decoder fixes. Use the matching RPM **if listed among the 2.1.1
 release assets**, and verify SHA256SUMS. Source build instructions and platform
 validation are in [Fedora packaging](packaging/fedora/README.md).
 
 ```bash
 # Fedora 44; use fc45 on Fedora 45.
-sudo dnf install ./kdeglance-2.1.0-1.fc44.x86_64.rpm
+sudo dnf install ./kdeglance-2.1.1-1.fc44.x86_64.rpm
 ```
 
 LibreOffice is optional. Install `libreoffice-writer` only for Office previews.

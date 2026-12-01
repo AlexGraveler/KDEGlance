@@ -1,4 +1,4 @@
-# KDEGlance 2.1.0 manual desktop acceptance
+# KDEGlance 2.1.1 manual desktop acceptance
 
 Use synthetic or explicitly selected files in a normal Plasma Wayland session.
 Do not change global KDE bindings/MIME associations or remove unrelated files.

@@ -1,69 +1,23 @@
-# KDEGlance 2.1.0
+# KDEGlance 2.1.1
 
-Stable release for KDE Plasma 6 / Dolphin, based on the complete 2.0.4 history.
+Patch release for KDE Plasma 6 / Dolphin.
 
-## Added
+### Fixed
 
-- Automatic text syntax highlighting using KDE Frameworks 6 KSyntaxHighlighting,
-  with language detection and light/dark theme matching. A setting enables it by
-  default and explains the performance cost on large files.
-- A shared filename overlay in every preview module, with persistent choices to
-  hide it, show it at the top, or show it at the bottom.
-- An audio Repeat button using the same icon and checked state as video. Audio
-  and video repeat preferences are stored and reset independently.
+- Fixed an issue where files with leading whitespace in their names could display an empty, transparent preview window on KDE Plasma Wayland.
 
-## Improved
+## Downloads
 
-- Markdown remembers the last source/rendered mode selected with M across files
-  and application restarts.
-- Video controls hide immediately when the pointer leaves and after three seconds
-  of inactivity inside the window, including paused playback. Pointer movement
-  reveals them; active control dragging prevents hiding.
-- Preview controls and filenames start hidden when the pointer is outside.
-- Video wheel zoom resizes the window with the frame up to the work-area limit,
-  then magnifies the frame inside the fixed window. Reverse zoom removes the
-  internal magnification before shrinking the window. Temporary zoom does not
-  overwrite remembered manual window bounds.
-- A newly approved, darker vector audio placeholder improves control contrast,
-  fills arbitrary window proportions and keeps the note centered without a
-  separate bottom darkening gradient. Existing cover artwork is preserved.
-- Filenames use one consistent, background-free overlay with a 20% larger font;
-  duplicate audio and information-card filenames are removed.
-- Settings remain on one page with native Plasma colors, fonts and widget style.
-  Video repeat is controlled by its existing player icon rather than a redundant
-  settings checkbox.
-- LibreOffice is optional for package installation, building and testing. Only
-  tests that actually need Office conversion skip when it is absent.
+- [Arch Linux / CachyOS package](https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/kdeglance-2.1.1-1-x86_64.pkg.tar.zst)
+- [Fedora 44 RPM](https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/kdeglance-2.1.1-1.fc44.x86_64.rpm)
+- [Fedora 45 RPM](https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/kdeglance-2.1.1-1.fc45.x86_64.rpm)
+- [Source archive](https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/kdeglance-2.1.1.tar.gz)
+- [Checksums](https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/SHA256SUMS)
 
-## Fixed
+Install the matching package with `sudo pacman -U ./kdeglance-2.1.1-1-x86_64.pkg.tar.zst`
+or `sudo dnf install ./kdeglance-2.1.1-1.fc44.x86_64.rpm` (use fc45 on Fedora 45).
+Restart Dolphin after upgrading. LibreOffice remains optional.
 
-- Clear existing syntax colors when highlighting is disabled and refresh the
-  highlighting theme when the palette changes.
-- Prevent load/playback callbacks and keyboard activity outside the window from
-  revealing controls unexpectedly.
-- Keep repeat state and independent module reset behavior consistent when
-  switching between audio and video or applying settings.
-- Preserve the 2.0.4 fix that renews stale KWin geometry waits after image
-  navigation, and its deferred decoder-error cleanup with stale-error guards.
-- Retain 2.0.3 coordinated initial image/video geometry, fractional-scale and
-  cursor-anchor fixes, and the PDF scrolling improvements from 2.0.1/2.0.2.
-
-## Installation and compatibility
-
-Download the package for your distribution and verify SHA256SUMS. Arch/CachyOS
-users can also build the pinned 2.1.0 source with the supplied PKGBUILD and
-kdeglance.install using `makepkg -si`; LibreOffice is not required. Install
-LibreOffice separately only for supported Office document previews.
-
-The CachyOS binary is x86_64-v3 and requires Qt >= 6.12.0 plus compatible rolling
-libraries. Build from source on older CPUs or Qt versions. RPMs, when included,
-are distribution-specific and unsigned; use the Fedora version in their filename.
-Restart Dolphin after a package upgrade to load its new plugins. Settings remain
-compatible. No global KWin bindings or MIME defaults are changed.
-
-## Validation
-
-The project owner reports all 18 manual acceptance checks passed on the accepted
-pre-release build. Final automated results, package inspection and platform limits
-are recorded in the accompanying VALIDATION.md. The release integrates 2.0.4 as
-an ancestor; no existing tags or releases are replaced.
+The CachyOS-built Arch binary requires x86-64-v3, Qt >= 6.12.1 and compatible
+current rolling libraries. Rebuild from source for other CPU/Qt combinations.
+See the attached VALIDATION.md for per-platform results and verification limits.

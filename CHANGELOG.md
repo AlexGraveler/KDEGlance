@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — 2026-12-01
+
+### Fixed
+
+- Fixed an issue where files with leading whitespace in their names could display an empty, transparent preview window on KDE Plasma Wayland.
+
 ## 2.1.0 — 2026-11-23
 
 - Add automatic KSyntaxHighlighting with theme matching and an optional text setting.
