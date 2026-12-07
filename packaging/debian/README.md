@@ -16,10 +16,12 @@ upload should go through a clean build (`sbuild`, `pbuilder`, or a PPA).
 ```bash
 sudo apt install debhelper devscripts cmake ninja-build pkgconf \
     extra-cmake-modules qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
-    qt6-5compat-dev libkf6coreaddons-dev libkf6kio-dev libkf6service-dev \
+    qt6-5compat-dev qt6-image-formats-plugins \
+    libkf6coreaddons-dev libkf6kio-dev libkf6service-dev \
     libkf6windowsystem-dev libpoppler-qt6-dev libraw-dev \
-    dbus-daemon desktop-file-utils ffmpeg imagemagick libreoffice-writer \
-    python3 qpdf
+    dbus-daemon desktop-file-utils ffmpeg imagemagick kio-extras \
+    libreoffice-draw libxdg-menu-data node-gyp python3 qpdf \
+    xdg-desktop-portal xdg-menu
 packaging/debian/build-deb.sh
 ```
 
@@ -32,16 +34,25 @@ recipe in as `source/debian`, and runs `dpkg-buildpackage -b -us -uc`. Build
 products stay in the ignored `packaging/debian/build/` directory. Uncommitted
 source edits are included; commits are not required.
 
-The full CTest suite runs during `dpkg-buildpackage`. It needs LibreOffice
-Writer, FFmpeg, ImageMagick, Python and qpdf for the generated fixtures; Node.js
-additionally runs the KWin script simulation when it is on `PATH`. Tests are
-headless (`QT_QPA_PLATFORM=offscreen`).
+The full CTest suite runs during `dpkg-buildpackage`. It needs LibreOffice Draw
+(or the full LibreOffice suite), FFmpeg, ImageMagick, Python and qpdf for the
+generated fixtures; Node.js additionally runs the KWin script simulation when it
+is on `PATH`. Tests are headless (`QT_QPA_PLATFORM=offscreen`). Qt 6 image format
+plugins are required for TGA and other extended formats.
 
 ## Install
 
 ```bash
 sudo apt install ./packaging/debian/build/kdeglance_2.0.4-1_amd64.deb
 ```
+
+By default, `apt install` installs recommended packages. The `Recommends` list
+includes LibreOffice, optional image format plugins, and audio dependencies.
+To install only strict dependencies, use `apt install --no-install-recommends`.
+For office document preview support, ensure `libreoffice` or `libreoffice-draw`
+is installed with the full suite of converters, or use `apt install
+--install-suggests` to get the library dependencies (libheif-plugin-libde265,
+libjxl0.11, libopenexr-3-1-30, etc.).
 
 Close and reopen Dolphin so it loads the new plugins. The viewer itself starts
 on demand through the user D-Bus session; no service needs enabling and no
@@ -80,6 +91,8 @@ Settings in `~/.config/kdeglance` are preserved.
 | `copyright` | DEP-5 license statement |
 | `source/format` | `3.0 (quilt)` |
 | `build-deb.sh` | stages the tree and runs `dpkg-buildpackage` |
+| `kdeglance.postinst` | refreshes systemd user units after installation or upgrade |
+| `kdeglance.postrm` | refreshes systemd user units after removal |
 | `kdeglance.prerm` | stops a resident viewer on upgrade or removal |
 
 A `kdeglance-dbgsym_*.ddeb` debug package is produced next to the `.deb`. It is
