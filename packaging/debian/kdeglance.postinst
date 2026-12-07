@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -e
+
+case "$1" in
+    configure)
+        # Reload systemd user units so the new/updated service is recognized.
+        # The service has no [Install] section: it is D-Bus activated on demand.
+        systemctl --user daemon-reload || true
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

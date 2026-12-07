@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -e
+
+case "$1" in
+    remove|purge)
+        # Reload systemd user units to clear the removed service.
+        systemctl --user daemon-reload || true
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
