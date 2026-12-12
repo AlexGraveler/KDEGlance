@@ -32,8 +32,9 @@ It includes all fixes from 2.0.4 and earlier releases. See [release notes](RELEA
   office documents. Double-click the middle button to reset only the active module.
 - A resident, D-Bus-activated viewer is reused between previews. Closing a preview
   releases its playback source without terminating the background service.
-- Focus-loss closing, selection synchronization, background prestart, autoplay,
-  hardware decoding and image/RAW preferences are configurable.
+- Focus-loss closing, selection synchronization, background prestart, separate
+  audio/video autoplay, muting videos by default, hardware decoding and image/RAW
+  preferences are configurable.
 - Files are viewed, not edited. Rotation, reflection, zoom, decoding and document
   conversion do not modify the original.
 
@@ -159,6 +160,10 @@ vector placeholder. Audio and video have separate Repeat buttons, volume/mute
 preferences and remembered window bounds. Repeat is controlled in the player;
 there is no redundant video-repeat checkbox in Settings. Closing or switching a
 preview stops its playback.
+
+Settings has separate **Start playing audio automatically** and **Start playing
+video automatically** options. With **Mute videos by default**, every video starts
+muted; unmuting it in the player applies only to that video.
 
 The wheel resizes a video and its window together, preserving frame proportions.
 At the work-area limit the window stops growing and the image zooms inside it.
@@ -334,8 +339,8 @@ files; it preserves your settings. No global KDE settings are changed.
 - Automatic legacy-text detection is heuristic. PDF reflow is not OCR, and office
   conversion is not guaranteed to preserve every layout detail.
 - The explicit whole-application reset in Settings/CLI differs from double-middle
-  reset: only the latter is scoped to the active module. Global autoplay/hardware
-  policies remain global.
+  reset: only the latter is scoped to the active module. Autoplay, default
+  video muting and hardware policies remain global.
 
 ## Development and license
 

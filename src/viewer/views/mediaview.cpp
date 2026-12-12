@@ -265,7 +265,7 @@ MediaView::MediaView(Settings *settings, QWidget *parent)
         applyVolume(v);
         if (v > 0.0 && m_audio->isMuted()) {
             m_audio->setMuted(false);
-            m_settings->setModuleMuted(sizeCategory(),false);
+            rememberMuted(false);
         }
         m_settings->setModuleVolume(sizeCategory(),v);
         m_controls->setVolume(v, m_audio->isMuted());
@@ -293,7 +293,7 @@ MediaView::MediaView(Settings *settings, QWidget *parent)
     m_loadTimeout.setSingleShot(true);
     m_loadTimeout.setInterval(LoadTimeoutMs);
     connect(&m_loadTimeout, &QTimer::timeout, this, [this] {
-        if (m_active && (!m_loaded || (m_hasVideo && !m_surface->hasFrame() && m_settings->autoplay()))) {
+        if (m_active && (!m_loaded || (m_hasVideo && !m_surface->hasFrame() && autoplay()))) {
             const QString msg = tr_("Opening the file takes too long; it may be damaged or on a slow device");
             unload();
             Q_EMIT failed(msg);
@@ -345,6 +345,11 @@ bool MediaView::hasCoverArt() const
 bool MediaView::isLoaded() const
 {
     return m_loaded;
+}
+
+bool MediaView::isMuted() const
+{
+    return m_audio->isMuted();
 }
 
 SizeCategory MediaView::sizeCategory() const
@@ -410,7 +415,10 @@ void MediaView::loadStream(const QUrl &url, const QString &title)
 void MediaView::startSource(const QUrl &source)
 {
     m_player->setSource(source);
-    if (m_settings->autoplay()) {
+    // Audio and video containers can look alike. When their policies differ,
+    // wait for the actual streams: a queued play() cannot be withdrawn reliably.
+    m_autoplayPending = m_settings->autoplayAudio() != m_settings->autoplayVideo();
+    if (!m_autoplayPending && autoplay()) {
         m_player->play(); // starts as soon as the media is loaded
     }
 }
@@ -443,6 +451,8 @@ void MediaView::unload()
     m_videoSize = QSize();
     m_title.clear();
     m_artist.clear();
+    m_autoplayPending = false;
+    m_videoMuted.reset();
     unsetCursor();
     update();
 }
@@ -460,6 +470,10 @@ void MediaView::onMediaStatus(QMediaPlayer::MediaStatus status)
             m_loadTimeout.stop();
             updateMetaData();
             setHasVideo(m_player->hasVideo());
+            if (m_autoplayPending && autoplay()) {
+                m_player->play();
+            }
+            m_autoplayPending = false;
             if(m_hasVideo && m_videoSize.isEmpty() && m_sink->videoSize().isValid()) {
                 m_videoSize=m_sink->videoSize();
                 Q_EMIT naturalSizeChanged(naturalSize());
@@ -470,7 +484,7 @@ void MediaView::onMediaStatus(QMediaPlayer::MediaStatus status)
                     Q_EMIT ready();
                 }
             } else {
-                if (m_settings->autoplay() && !m_surface->hasFrame()) m_loadTimeout.start();
+                if (autoplay() && !m_surface->hasFrame()) m_loadTimeout.start();
                 // Normally the first frame makes us ready; do not wait forever
                 // for streams that never deliver one (e.g. paused, no autoplay).
                 const auto generation = m_loadGeneration;
@@ -675,13 +689,15 @@ void MediaView::applyModuleSettings()
 {
     const auto c=sizeCategory();
     applyVolume(m_settings->moduleVolume(c));
-    m_audio->setMuted(m_settings->moduleMuted(c));
-    m_controls->setVolume(m_settings->moduleVolume(c),m_settings->moduleMuted(c));
+    const bool muted=effectiveMuted();
+    m_audio->setMuted(muted);
+    m_controls->setVolume(m_settings->moduleVolume(c),muted);
     m_controls->setLoop(m_hasVideo ? m_settings->moduleLoopVideo() : m_settings->moduleLoopAudio());
 }
 void MediaView::resetPresentation()
 {
     m_surface->resetPresentation();
+    m_videoMuted.reset();
     applyModuleSettings();
     showControls();
 }
@@ -697,8 +713,30 @@ void MediaView::toggleMute()
 {
     const bool muted = !m_audio->isMuted();
     m_audio->setMuted(muted);
-    m_settings->setModuleMuted(sizeCategory(),muted);
+    rememberMuted(muted);
     m_controls->setVolume(m_settings->moduleVolume(sizeCategory()), muted);
+}
+
+bool MediaView::autoplay() const
+{
+    return m_hasVideo ? m_settings->autoplayVideo() : m_settings->autoplayAudio();
+}
+
+bool MediaView::effectiveMuted() const
+{
+    if (m_hasVideo && m_settings->muteVideosByDefault()) {
+        return m_videoMuted.value_or(true);
+    }
+    return m_settings->moduleMuted(sizeCategory());
+}
+
+void MediaView::rememberMuted(bool muted)
+{
+    if (m_hasVideo && m_settings->muteVideosByDefault()) {
+        m_videoMuted = muted; // this file only
+    } else {
+        m_settings->setModuleMuted(sizeCategory(), muted);
+    }
 }
 
 void MediaView::layoutChildren()

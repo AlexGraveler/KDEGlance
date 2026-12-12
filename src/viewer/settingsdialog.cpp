@@ -30,7 +30,9 @@ SettingsDialog::SettingsDialog(Settings *settings, QWidget *parent)
     , m_sync(new QCheckBox(tr_("Select the previewed file in Dolphin"), this))
     , m_focusClose(new QCheckBox(tr_("Close the preview when it loses focus"), this))
     , m_prestart(new QCheckBox(tr_("Start KDEGlance in the background together with Dolphin (faster first preview)"), this))
-    , m_autoplay(new QCheckBox(tr_("Start playing audio and video automatically"), this))
+    , m_autoplayAudio(new QCheckBox(tr_("Start playing audio automatically"), this))
+    , m_autoplayVideo(new QCheckBox(tr_("Start playing video automatically"), this))
+    , m_muteVideos(new QCheckBox(tr_("Mute videos by default"), this))
     , m_hwdec(new QCheckBox(tr_("Use hardware video decoding when available (applies after restart)"), this))
     , m_rawEmbedded(new QCheckBox(tr_("Show the camera's embedded preview of RAW photos first (much faster)"), this))
     , m_sizes(new QLabel(this))
@@ -51,7 +53,10 @@ SettingsDialog::SettingsDialog(Settings *settings, QWidget *parent)
     form->addRow(tr_("Quick Look key in Dolphin:"), shortcutRow);
     layout->addLayout(form);
 
-    for (QCheckBox *box : {m_sync, m_focusClose, m_prestart, m_autoplay, m_hwdec, m_rawEmbedded}) {
+    m_autoplayAudio->setObjectName(u"autoplayAudio"_s);
+    m_autoplayVideo->setObjectName(u"autoplayVideo"_s);
+    m_muteVideos->setObjectName(u"muteVideosByDefault"_s);
+    for (QCheckBox *box : {m_sync, m_focusClose, m_prestart, m_autoplayAudio, m_autoplayVideo, m_muteVideos, m_hwdec, m_rawEmbedded}) {
         layout->addWidget(box);
         connect(box, &QCheckBox::toggled, this, &SettingsDialog::commit);
     }
@@ -125,7 +130,9 @@ void SettingsDialog::load()
     m_sync->setChecked(m_settings->syncSelection());
     m_focusClose->setChecked(m_settings->closeOnFocusLoss());
     m_prestart->setChecked(m_settings->prestartService());
-    m_autoplay->setChecked(m_settings->autoplay());
+    m_autoplayAudio->setChecked(m_settings->autoplayAudio());
+    m_autoplayVideo->setChecked(m_settings->autoplayVideo());
+    m_muteVideos->setChecked(m_settings->muteVideosByDefault());
     m_hwdec->setChecked(m_settings->hardwareDecoding());
     m_rawEmbedded->setChecked(m_settings->rawPreferEmbeddedPreview());
     m_syntax->setChecked(m_settings->syntaxHighlighting());
@@ -154,7 +161,9 @@ void SettingsDialog::commit()
     m_settings->setSyncSelection(m_sync->isChecked());
     m_settings->setCloseOnFocusLoss(m_focusClose->isChecked());
     m_settings->setPrestartService(m_prestart->isChecked());
-    m_settings->setAutoplay(m_autoplay->isChecked());
+    m_settings->setAutoplayAudio(m_autoplayAudio->isChecked());
+    m_settings->setAutoplayVideo(m_autoplayVideo->isChecked());
+    m_settings->setMuteVideosByDefault(m_muteVideos->isChecked());
     m_settings->setHardwareDecoding(m_hwdec->isChecked());
     m_settings->setRawPreferEmbeddedPreview(m_rawEmbedded->isChecked());
     m_settings->setSyntaxHighlighting(m_syntax->isChecked());

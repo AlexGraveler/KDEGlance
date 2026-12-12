@@ -81,7 +81,10 @@ KWin global configuration and bindings are never rewritten.
 `$XDG_CONFIG_HOME/kdeglance/settings.json` retains its existing schema. Image,
 video, audio, PDF, text and office window sizes are separate; old document geometry
 is migrated into independent document groups. Audio/video volume and mute are
-scoped, video Repeat is scoped, autoplay/hardware policies remain global.
+scoped, video Repeat is scoped, autoplay/hardware policies remain global. The
+`media` group holds `autoplayAudio`, `autoplayVideo` and `muteVideosByDefault`; the
+older shared `autoplay` value is migrated into the first two. While videos are
+muted by default, MediaView keeps an unmute for the current file only.
 Double-middle-click resets only the active module. An explicit whole-application
 reset is a separate command/Settings action.
 

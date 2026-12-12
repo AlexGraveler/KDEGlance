@@ -52,7 +52,7 @@ private Q_SLOTS:
     void decoderErrorDefersSourceCleanup()
     {
         Settings settings(path(u"decoder-error-settings.json"_s));
-        settings.setAutoplay(false);
+        settings.setAutoplayVideo(false);
         MediaView view(&settings);
         const QUrl source = QUrl::fromLocalFile(path(u"clip.mkv"_s));
         view.load(ViewerApp::makeItem(source));
@@ -69,7 +69,8 @@ private Q_SLOTS:
     void decoderErrorCannotUnloadNextFile()
     {
         Settings settings(path(u"stale-decoder-error-settings.json"_s));
-        settings.setAutoplay(false);
+        settings.setAutoplayAudio(false);
+        settings.setAutoplayVideo(false);
         MediaView view(&settings);
         view.load(ViewerApp::makeItem(QUrl::fromLocalFile(path(u"clip.mkv"_s))));
         QSignalSpy failed(&view, &ContentView::failed);
@@ -421,6 +422,77 @@ private Q_SLOTS:
         QTest::qWait(2500);
         QCOMPARE(view.player()->playbackState(), QMediaPlayer::PlayingState);
         m_settings->setLoopVideo(false);
+    }
+
+    void autoplayIsSeparateForAudioAndVideo()
+    {
+        const auto playing = [](const MediaView &view) {
+            return view.player()->playbackState() == QMediaPlayer::PlayingState;
+        };
+        Settings settings(path(u"autoplay-settings.json"_s));
+        settings.setMuted(true);
+        MediaView view(&settings);
+        view.resize(640, 360);
+        view.show();
+
+        settings.setAutoplayVideo(false);
+        QVERIFY(loadAndWait(view, u"clip.mkv"_s));
+        QVERIFY(!playing(view));
+        QVERIFY(loadAndWait(view, u"plain.wav"_s));
+        QVERIFY(waitFor([&] { return playing(view); }));
+        // The streams decide, not the extension.
+        QVERIFY(loadAndWait(view, u"audioonly.mkv"_s));
+        QVERIFY(!view.hasVideo());
+        QVERIFY(waitFor([&] { return playing(view); }));
+
+        settings.setAutoplayAudio(false);
+        settings.setAutoplayVideo(true);
+        QVERIFY(loadAndWait(view, u"clip.mkv"_s));
+        QVERIFY(waitFor([&] { return playing(view); }));
+        QVERIFY(loadAndWait(view, u"plain.wav"_s));
+        QVERIFY(!playing(view));
+        QVERIFY(loadAndWait(view, u"audioonly.mkv"_s));
+        QVERIFY(!view.hasVideo());
+        QTest::qWait(200);
+        QVERIFY(!playing(view));
+    }
+
+    void videosMutedByDefault()
+    {
+        Settings settings(path(u"mute-videos-settings.json"_s));
+        settings.setMuteVideosByDefault(true);
+        MediaView view(&settings);
+        view.resize(640, 360);
+        view.show();
+        QVERIFY(loadAndWait(view, u"clip.mkv"_s));
+        QVERIFY(view.isMuted());
+        // Unmuting applies to this video only and is not remembered.
+        view.controls()->volumeButton()->click();
+        QVERIFY(!view.isMuted());
+        QVERIFY(loadAndWait(view, u"portrait.mp4"_s));
+        QVERIFY(view.isMuted());
+        Q_EMIT view.controls()->volumeRequested(0.4);
+        QVERIFY(!view.isMuted());
+        QCOMPARE(settings.moduleVolume(SizeCategory::Video), 0.4);
+        view.resetPresentation();
+        QVERIFY(view.isMuted());
+        QVERIFY(!settings.moduleMuted(SizeCategory::Video));
+
+        // Audio keeps its own remembered mute state, whatever the extension.
+        QVERIFY(loadAndWait(view, u"plain.wav"_s));
+        QVERIFY(!view.isMuted());
+        QVERIFY(loadAndWait(view, u"audioonly.mkv"_s));
+        QVERIFY(!view.isMuted());
+        view.controls()->volumeButton()->click();
+        QVERIFY(settings.moduleMuted(SizeCategory::Audio));
+
+        // Without the option the last video mute choice is remembered.
+        settings.setMuteVideosByDefault(false);
+        QVERIFY(loadAndWait(view, u"clip.mkv"_s));
+        QVERIFY(!view.isMuted());
+        view.controls()->volumeButton()->click();
+        QVERIFY(loadAndWait(view, u"portrait.mp4"_s));
+        QVERIFY(view.isMuted());
     }
 };
 

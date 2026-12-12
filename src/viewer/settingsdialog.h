@@ -33,7 +33,9 @@ private:
     QCheckBox *m_sync;
     QCheckBox *m_focusClose;
     QCheckBox *m_prestart;
-    QCheckBox *m_autoplay;
+    QCheckBox *m_autoplayAudio;
+    QCheckBox *m_autoplayVideo;
+    QCheckBox *m_muteVideos;
     QCheckBox *m_hwdec;
     QCheckBox *m_rawEmbedded;
     QLabel *m_sizes;

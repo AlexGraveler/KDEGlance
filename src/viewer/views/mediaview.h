@@ -11,6 +11,8 @@
 #include <QTimer>
 #include <QVideoFrame>
 
+#include <optional>
+
 class QAudioOutput;
 class QVideoSink;
 class QProcess;
@@ -99,6 +101,7 @@ public:
     QString artist() const;
     bool hasCoverArt() const;
     bool isLoaded() const;
+    bool isMuted() const;
     void setWheelResizesWindow(bool enabled) { m_wheelResizesWindow = enabled; }
     void notifyUserActivity();
     void pointerLeftWindow();
@@ -134,6 +137,9 @@ private:
     void applyVolume(double volume);
     void applyModuleSettings();
     void toggleMute();
+    bool autoplay() const;
+    bool effectiveMuted() const;
+    void rememberMuted(bool muted);
     void showControls();
     void hideControls();
     void scheduleHide();
@@ -159,6 +165,9 @@ private:
     bool m_ready = false;
     bool m_hasVideo = false;
     bool m_initialKindIsVideo = false;
+    bool m_autoplayPending = false;
+    // Mute choice for the current video while videos are muted by default.
+    std::optional<bool> m_videoMuted;
     QString m_title;
     QString m_artist;
     QImage m_cover;

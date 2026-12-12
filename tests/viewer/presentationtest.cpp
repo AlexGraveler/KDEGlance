@@ -173,6 +173,15 @@ private Q_SLOTS:
         syntax->click();
         QVERIFY(!s.syntaxHighlighting());
         QVERIFY(s.moduleLoopVideo()); // Editing unrelated settings must not reset repeat.
+        auto* autoplayAudio = dialog.findChild<QCheckBox*>(u"autoplayAudio"_s);
+        auto* autoplayVideo = dialog.findChild<QCheckBox*>(u"autoplayVideo"_s);
+        auto* muteVideos = dialog.findChild<QCheckBox*>(u"muteVideosByDefault"_s);
+        QVERIFY(autoplayAudio && autoplayVideo && muteVideos);
+        QVERIFY(autoplayAudio->isChecked()); QVERIFY(autoplayVideo->isChecked()); QVERIFY(!muteVideos->isChecked());
+        autoplayVideo->click();
+        QVERIFY(s.autoplayAudio()); QVERIFY(!s.autoplayVideo());
+        muteVideos->click();
+        QVERIFY(s.muteVideosByDefault()); QVERIFY(!s.moduleMuted(SizeCategory::Video));
         auto* group = dialog.findChild<QButtonGroup*>();
         QVERIFY(group);
         QCOMPARE(group->buttons().size(), 3);
@@ -289,7 +298,7 @@ private Q_SLOTS:
         if (ffmpeg().isEmpty()) QSKIP("FFmpeg missing");
         QVERIFY(run(ffmpeg(), {u"-loglevel"_s,u"error"_s,u"-y"_s,u"-f"_s,u"lavfi"_s,u"-i"_s,
             u"sine=duration=2"_s,path(u"plain.wav"_s)}));
-        Settings s(path(u"audio.json"_s)); s.setMuted(true); s.setAutoplay(false); s.setCloseOnFocusLoss(false);
+        Settings s(path(u"audio.json"_s)); s.setMuted(true); s.setAutoplayAudio(false); s.setCloseOnFocusLoss(false);
         PreviewWindow w(&s); w.showItem(item(u"plain.wav"_s),true);
         QTRY_VERIFY(w.mediaView()->isLoaded()); QVERIFY(!w.mediaView()->hasCoverArt());
         QVERIFY(QTest::qWaitForWindowExposed(&w)); QTest::qWait(300);
@@ -369,7 +378,7 @@ private Q_SLOTS:
     }
     void controlsStartHiddenOutside()
     {
-        Settings s(path(u"outside.json"_s)); s.setCloseOnFocusLoss(false); s.setAutoplay(false);
+        Settings s(path(u"outside.json"_s)); s.setCloseOnFocusLoss(false); s.setAutoplayVideo(false);
         // An unattached media view receives no pointer-enter events.
         MediaView media(&s);
         media.load(item(u"plain.txt"_s));
