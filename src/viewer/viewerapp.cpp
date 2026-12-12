@@ -368,7 +368,7 @@ QString ViewerApp::Status()
         view = u"media"_s;
         auto *mv = m_window->mediaView();
         o[u"volume"_s]=m_settings.moduleVolume(mv->sizeCategory());
-        o[u"muted"_s]=m_settings.moduleMuted(mv->sizeCategory());
+        o[u"muted"_s]=mv->isMuted();
         o[u"loop"_s]=mv->hasVideo() ? m_settings.moduleLoopVideo() : m_settings.moduleLoopAudio();
         o[u"hasVideo"_s] = mv->hasVideo();
         o[u"hasFrame"_s] = mv->surface()->hasFrame();
@@ -533,7 +533,15 @@ bool ViewerApp::SetOption(const QString &name, const QDBusVariant &value)
     } else if (name == u"prestartService"_s) {
         m_settings.setPrestartService(v.toBool());
     } else if (name == u"autoplay"_s) {
-        m_settings.setAutoplay(v.toBool());
+        // Combined switch kept for existing D-Bus callers.
+        m_settings.setAutoplayAudio(v.toBool());
+        m_settings.setAutoplayVideo(v.toBool());
+    } else if (name == u"autoplayAudio"_s) {
+        m_settings.setAutoplayAudio(v.toBool());
+    } else if (name == u"autoplayVideo"_s) {
+        m_settings.setAutoplayVideo(v.toBool());
+    } else if (name == u"muteVideosByDefault"_s) {
+        m_settings.setMuteVideosByDefault(v.toBool());
     } else if (name == u"loopVideo"_s) {
         m_settings.setModuleLoopVideo(v.toBool());
     } else if (name == u"hardwareDecoding"_s) {

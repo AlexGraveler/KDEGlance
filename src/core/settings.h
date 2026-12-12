@@ -110,8 +110,13 @@ public:
     void setVolume(double volume);
     bool muted() const;
     void setMuted(bool muted);
-    bool autoplay() const;
-    void setAutoplay(bool enabled);
+    bool autoplayAudio() const;
+    void setAutoplayAudio(bool enabled);
+    bool autoplayVideo() const;
+    void setAutoplayVideo(bool enabled);
+    // Every video starts muted; unmuting one in the player is not remembered.
+    bool muteVideosByDefault() const;
+    void setMuteVideosByDefault(bool enabled);
     bool loopVideo() const;
     void setLoopVideo(bool enabled);
     bool hardwareDecoding() const;

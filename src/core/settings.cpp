@@ -115,7 +115,9 @@ QJsonObject Settings::defaults()
          QJsonObject{
              {u"volume"_s, 0.8},
              {u"muted"_s, false},
-             {u"autoplay"_s, true},
+             {u"autoplayAudio"_s, true},
+             {u"autoplayVideo"_s, true},
+             {u"muteVideosByDefault"_s, false},
              {u"loopVideo"_s, false},
              {u"hardwareDecoding"_s, true},
          }},
@@ -179,6 +181,16 @@ QJsonObject Settings::mergeWithDefaults(const QJsonObject &stored)
         auto image = result.value(Image).toObject();
         image.remove(u"zoom"_s);
         result.insert(Image, image);
+        // Split the shared autoplay policy of 2.1.1 and earlier once.
+        auto media = result.value(Media).toObject();
+        if (media.contains(u"autoplay"_s)) {
+            const QJsonObject storedMedia = stored.value(Media).toObject();
+            const QJsonValue autoplay = media.take(u"autoplay"_s);
+            for (const QString &key : {u"autoplayAudio"_s, u"autoplayVideo"_s}) {
+                if (!storedMedia.contains(key)) media.insert(key, autoplay);
+            }
+            result.insert(Media, media);
+        }
     }
     result.insert(u"schema"_s, std::max(storedSchema, SchemaVersion));
     return result;
@@ -224,6 +236,7 @@ Settings::LoadStatus Settings::load()
         const int version = stored->value(u"schema"_s).toInt(0);
         const bool needsMigration = version < SchemaVersion
             || (version == SchemaVersion && (stored->value(Image).toObject().contains(u"zoom"_s)
+                || stored->value(Media).toObject().contains(u"autoplay"_s)
                 || stored->value(Window).toObject().value(u"sizes"_s).toObject().contains(u"document"_s)));
         m_data = mergeWithDefaults(needsMigration ? migrate(*stored, version) : *stored);
         return needsMigration ? LoadStatus::Migrated : LoadStatus::Ok;
@@ -425,7 +438,10 @@ void Settings::resetModule(SizeCategory category)
         // Explicit defaults isolate this reset even when legacy media values differ.
         auto group = defaults().value(Media).toObject();
         group.remove(u"hardwareDecoding"_s); // shared process-level decoder policy
-        group.remove(u"autoplay"_s); // shared application policy is not a display parameter
+        // Application policies are not display parameters.
+        group.remove(u"autoplayAudio"_s);
+        group.remove(u"autoplayVideo"_s);
+        group.remove(u"muteVideosByDefault"_s);
         if (category == SizeCategory::Audio) {
             group.remove(u"loopVideo"_s);
             group.insert(u"loopAudio"_s, false);
@@ -467,14 +483,34 @@ void Settings::setMuted(bool muted)
     setValue(Media, u"muted"_s, muted);
 }
 
-bool Settings::autoplay() const
+bool Settings::autoplayAudio() const
 {
-    return boolValue(Media, u"autoplay"_s);
+    return boolValue(Media, u"autoplayAudio"_s);
 }
 
-void Settings::setAutoplay(bool enabled)
+void Settings::setAutoplayAudio(bool enabled)
 {
-    setValue(Media, u"autoplay"_s, enabled);
+    setValue(Media, u"autoplayAudio"_s, enabled);
+}
+
+bool Settings::autoplayVideo() const
+{
+    return boolValue(Media, u"autoplayVideo"_s);
+}
+
+void Settings::setAutoplayVideo(bool enabled)
+{
+    setValue(Media, u"autoplayVideo"_s, enabled);
+}
+
+bool Settings::muteVideosByDefault() const
+{
+    return boolValue(Media, u"muteVideosByDefault"_s);
+}
+
+void Settings::setMuteVideosByDefault(bool enabled)
+{
+    setValue(Media, u"muteVideosByDefault"_s, enabled);
 }
 
 bool Settings::loopVideo() const

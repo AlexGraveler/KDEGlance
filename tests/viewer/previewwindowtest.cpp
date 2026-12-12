@@ -135,7 +135,7 @@ private Q_SLOTS:
 
     void pausedVideoHasGeometryBeforeFirstPlaybackFrame()
     {
-        m_settings->setAutoplay(false);
+        m_settings->setAutoplayVideo(false);
         open(u"portrait.mkv"_s);
         QVERIFY(waitFor([&]{return m_window->presentationReady();},5000));
         const auto initial=m_window->size();

@@ -308,6 +308,27 @@ private Q_SLOTS:
         QCOMPARE(status(app).value(u"syncSelection"_s).toBool(), true);
     }
 
+    void mediaOptionsAreSavedSeparately()
+    {
+        const auto stored = [] {
+            Settings s;
+            s.load();
+            return QList<bool>{s.autoplayAudio(), s.autoplayVideo(), s.muteVideosByDefault()};
+        };
+        ViewerApp app;
+        app.ResetSettings();
+        QVERIFY(app.SetOption(u"autoplay"_s, QDBusVariant(false))); // combined switch
+        QCOMPARE(stored(), (QList<bool>{false, false, false}));
+        QVERIFY(app.SetOption(u"autoplayAudio"_s, QDBusVariant(true)));
+        QCOMPARE(stored(), (QList<bool>{true, false, false}));
+        QVERIFY(app.SetOption(u"autoplayAudio"_s, QDBusVariant(false)));
+        QVERIFY(app.SetOption(u"autoplayVideo"_s, QDBusVariant(true)));
+        QVERIFY(app.SetOption(u"muteVideosByDefault"_s, QDBusVariant(true)));
+        QCOMPARE(stored(), (QList<bool>{false, true, true}));
+        app.ResetSettings();
+        QCOMPARE(stored(), (QList<bool>{true, true, false}));
+    }
+
     void settingsDialogOpensAndClosesSafely()
     {
         ViewerApp app;

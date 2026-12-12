@@ -47,6 +47,9 @@ private Q_SLOTS:
         QVERIFY(!s.savedSize(SizeCategory::Image).has_value());
         QCOMPARE(s.autoSizeFraction(), 0.7);
         QCOMPARE(s.volume(), 0.8);
+        QVERIFY(s.autoplayAudio());
+        QVERIFY(s.autoplayVideo());
+        QVERIFY(!s.muteVideosByDefault());
         QVERIFY(s.hardwareDecoding());
     }
 
@@ -77,7 +80,7 @@ private Q_SLOTS:
     {
         const QList<SizeCategory> modules{SizeCategory::Image,SizeCategory::Video,SizeCategory::Audio,SizeCategory::Pdf,SizeCategory::Text,SizeCategory::Office};
         for(auto active:modules) {
-            Settings s(path()); s.setSyncSelection(false); s.setVolume(.31); s.setMuted(true); s.setAutoplay(false); s.setLoopVideo(true); s.setRawPreferEmbeddedPreview(false);
+            Settings s(path()); s.setSyncSelection(false); s.setVolume(.31); s.setMuted(true); s.setAutoplayAudio(false); s.setAutoplayVideo(false); s.setMuteVideosByDefault(true); s.setLoopVideo(true); s.setRawPreferEmbeddedPreview(false);
             for(auto c:modules) s.setSavedSize(c,QSize(500+int(c)*10,400+int(c)*10));
             s.setModuleVolume(SizeCategory::Audio,.2); s.setModuleVolume(SizeCategory::Video,.7);
             const auto before=s.toJson(); s.resetModule(active);
@@ -87,7 +90,7 @@ private Q_SLOTS:
                 QCOMPARE(s.toJson().value(sizeCategoryKey(c)),before.value(sizeCategoryKey(c)));
             }
             if(active==SizeCategory::Audio || active==SizeCategory::Video) {
-                QCOMPARE(s.moduleVolume(active),.8); QVERIFY(!s.moduleMuted(active)); QVERIFY(!s.autoplay());
+                QCOMPARE(s.moduleVolume(active),.8); QVERIFY(!s.moduleMuted(active)); QVERIFY(!s.autoplayAudio()); QVERIFY(!s.autoplayVideo()); QVERIFY(s.muteVideosByDefault());
             }
             QVERIFY(s.save()); Settings loaded(path()); loaded.load();
             QCOMPARE(loaded.toJson(),s.toJson()); QVERIFY(!loaded.savedSize(active));
@@ -101,6 +104,21 @@ private Q_SLOTS:
         s.resetModule(SizeCategory::Pdf); QVERIFY(s.save()); Settings loaded(path()); loaded.load();
         QVERIFY(!loaded.savedSize(SizeCategory::Pdf)); QCOMPARE(loaded.savedSize(SizeCategory::Text),std::optional<QSize>(QSize(620,710)));
         QCOMPARE(loaded.savedSize(SizeCategory::Office),std::optional<QSize>(QSize(620,710)));
+    }
+
+    void sharedAutoplayMigratesToAudioAndVideo()
+    {
+        writeRaw(path(),R"({"schema":1,"media":{"autoplay":false}})");
+        Settings s(path()); QCOMPARE(s.load(),Settings::LoadStatus::Migrated);
+        QVERIFY(!s.autoplayAudio()); QVERIFY(!s.autoplayVideo());
+        s.setAutoplayAudio(true); QVERIFY(s.save());
+        Settings loaded(path()); QCOMPARE(loaded.load(),Settings::LoadStatus::Ok);
+        QVERIFY(loaded.autoplayAudio()); QVERIFY(!loaded.autoplayVideo());
+
+        // Values already split win over a leftover shared one.
+        writeRaw(path(),R"({"schema":1,"media":{"autoplay":false,"autoplayVideo":true}})");
+        Settings mixed(path()); mixed.load();
+        QVERIFY(!mixed.autoplayAudio()); QVERIFY(mixed.autoplayVideo());
     }
 
     void repeatSettingsAreIndependent()
