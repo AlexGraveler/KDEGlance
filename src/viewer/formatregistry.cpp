@@ -1,3 +1,4 @@
+#include "views/officeconverter.h"
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 KDEGlance contributors
 #include "formatregistry.h"
@@ -120,7 +121,7 @@ QList<FormatInfo> buildList()
     l.append({u"ram"_s, u"RealMedia metafile RAM"_s, {u"ram"_s}, K::StreamLink, T::Experimental, B::StreamLink, QString(), QString()});
     l.append({u"text"_s,u"Text"_s,{u"txt"_s,u"log"_s,u"md"_s,u"csv"_s,u"ini"_s,u"json"_s,u"xml"_s,u"yaml"_s,u"yml"_s,u"conf"_s,u"toml"_s},K::Text,T::Mandatory,B::Document,QString(),u"qt6-5compat"_s});
     l.append({u"pdf"_s,u"PDF"_s,{u"pdf"_s},K::Pdf,T::Mandatory,B::Document,QString(),u"poppler-qt6"_s});
-    l.append({u"office"_s,u"Office documents"_s,{u"doc"_s,u"docx"_s,u"docm"_s,u"rtf"_s,u"odt"_s,u"ott"_s,u"fodt"_s},K::Office,T::Mandatory,B::Document,QString(),u"LibreOffice (Fedora: libreoffice-writer; Arch: libreoffice-fresh or libreoffice-still)"_s});
+    l.append({u"office"_s,u"Office documents"_s,{u"doc"_s,u"docx"_s,u"docm"_s,u"rtf"_s,u"odt"_s,u"ott"_s,u"fodt"_s,u"xls"_s,u"xlsx"_s,u"xlsm"_s,u"ods"_s,u"ots"_s,u"fods"_s,u"ppt"_s,u"pptx"_s,u"pptm"_s,u"pps"_s,u"ppsx"_s,u"odp"_s,u"otp"_s,u"fodp"_s},K::Office,T::Mandatory,B::Document,QString(),u"LibreOffice (Fedora: libreoffice-writer; Arch: libreoffice-fresh or libreoffice-still)"_s});
     l.append({u"pages"_s,u"Apple Pages"_s,{u"pages"_s},K::Office,T::Experimental,B::Document,QString(),u"LibreOffice import filter"_s});
     return l;
 }
@@ -177,7 +178,12 @@ FormatRegistry::Availability FormatRegistry::availability(const FormatInfo &form
         return QImageReader::supportedImageFormats().contains("raw") ? Availability::Available : Availability::Missing;
 #endif
     case FormatInfo::Backend::Document:
-        if(format.kind==ContentKind::Office) return QFileInfo(QStringLiteral("/usr/bin/libreoffice")).isExecutable()?Availability::Available:Availability::Missing;
+        if(format.kind==ContentKind::Office) {
+            const auto converter=officeConverter();
+            if(!converter)return Availability::Missing;
+            // Calligra covers only a tested subset of this grouped format row.
+            return converter->calligra?Availability::Unknown:Availability::Available;
+        }
         return Availability::Available;
     case FormatInfo::Backend::Midi:
         return MidiSupport::synthesizer().isEmpty() || MidiSupport::soundfont().isEmpty() ? Availability::Missing : Availability::Available;

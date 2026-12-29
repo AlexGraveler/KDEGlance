@@ -132,9 +132,9 @@ private Q_SLOTS:
                 QApplication::sendEvent(target,&motion);
                 QTest::mouseRelease(target,Qt::LeftButton,mods,QPoint(100,100));
             }
-            QCOMPARE(move.size(),2);
+            QCOMPARE(move.size(),1);
             QTest::mouseClick(area->viewport(),Qt::LeftButton,Qt::ShiftModifier,QPoint(50,50));
-            QCOMPARE(move.size(),2);
+            QCOMPARE(move.size(),1);
         }
     }
     void textWheelIsExactlyDouble_data()
@@ -213,8 +213,7 @@ private Q_SLOTS:
         }
         PdfView fast;
         QWidget referenceContainer;
-        OfficeView office;
-        auto* baseline=office.pdfView(); // The embedded Office PDF must retain 1x.
+        auto* baseline=new PdfView(&referenceContainer,false); // Explicit 1x control; Office now uses the PDF acceleration.
         baseline->setParent(&referenceContainer);
         referenceContainer.resize(640,480); referenceContainer.show();
         fast.resize(640,480); baseline->resize(640,480);
@@ -364,13 +363,14 @@ private Q_SLOTS:
             auto* target=w.currentView(); const auto pos=target->rect().center();
             QTest::mouseClick(target,Qt::MiddleButton,{},pos); QTest::mouseClick(target,Qt::MiddleButton,{},pos);
         };
-        reset(); QVERIFY(!settings.savedSize(SizeCategory::Pdf)); QVERIFY(!w.pdfView()->isReflow());
+        reset(); QVERIFY(!settings.savedSize(SizeCategory::Pdf)); QVERIFY(w.pdfView()->isReflow());
         QCOMPARE(w.size(),QSize(800,700)); QCOMPARE(settings.savedSize(SizeCategory::Text),std::optional<QSize>(QSize(620,710)));
         w.showItem(item(u"sample.md"_s),true); QVERIFY(waitFor([&]{return w.textView()->editor()->toPlainText().contains(u"Heading"_s);}));
         w.textView()->editor()->zoomIn(3);
-        w.textView()->toggleMarkdown(); QVERIFY(w.textView()->renderedMarkdown()); reset();
-        QCOMPARE(w.textView()->editor()->document()->defaultFont(),QApplication::font("QPlainTextEdit"));
-        QVERIFY(!w.textView()->renderedMarkdown()); QVERIFY(!settings.savedSize(SizeCategory::Text));
+        w.textView()->toggleMarkdown(); QVERIFY(w.textView()->renderedMarkdown());
+        const auto font=w.textView()->editor()->document()->defaultFont();reset();
+        QCOMPARE(w.textView()->editor()->document()->defaultFont(),font);
+        QVERIFY(w.textView()->renderedMarkdown()); QVERIFY(!settings.savedSize(SizeCategory::Text));
         QCOMPARE(settings.savedSize(SizeCategory::Image),std::optional<QSize>(QSize(555,333))); QVERIFY(!settings.syncSelection());
         QVERIFY(settings.save()); Settings reload(settings.filePath()); reload.load();
         QVERIFY(!reload.savedSize(SizeCategory::Pdf)); QVERIFY(!reload.savedSize(SizeCategory::Text));

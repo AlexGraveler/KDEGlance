@@ -225,7 +225,10 @@ PreviewWindow::PreviewWindow(Settings *settings, QWidget *parent)
     , m_toast(new Toast(this))
     , m_filename(new FilenameOverlay(this))
 {
+    connect(m_mediaView,&MediaView::playbackPreferenceChanged,this,&PreviewWindow::settingsModified);
     m_textView->setSettings(m_settings);
+    m_pdfView->setScrollMultiplier(qRound(m_settings->pdfScrollMultiplier()));
+    connect(m_pdfView,&PdfView::scrollMultiplierChanged,this,[this](int value){m_settings->setPdfScrollMultiplier(value);Q_EMIT settingsModified();});
     connect(m_textView, &TextView::presentationSettingsChanged, this, &PreviewWindow::settingsModified);
     m_filenameTimer.setSingleShot(true);
     m_filenameTimer.setTimerType(Qt::PreciseTimer);
@@ -413,6 +416,7 @@ void PreviewWindow::applySettings()
     m_imageView->setRawPreferEmbedded(m_settings->rawPreferEmbeddedPreview());
     m_mediaView->controls()->setLoop(m_mediaView->hasVideo() ? m_settings->moduleLoopVideo() : m_settings->moduleLoopAudio());
     m_textView->applySettings();
+    m_pdfView->setScrollMultiplier(qRound(m_settings->pdfScrollMultiplier()));
     if (m_settings->filenamePosition() == Settings::FilenamePosition::Hidden) m_filename->hide();
     else if (isVisible()) showFilename();
 }
@@ -1088,6 +1092,9 @@ void PreviewWindow::paintEvent(QPaintEvent *)
 void PreviewWindow::keyPressEvent(QKeyEvent *event)
 {
     const int key = event->key();
+    if(key==Qt::Key_S && event->modifiers()==(Qt::ControlModifier|Qt::ShiftModifier) && m_current==m_pdfView) {
+        m_pdfView->setTuningMode(!m_pdfView->tuningMode());event->accept();return;
+    }
     if ((key == Qt::Key_Return || key == Qt::Key_Enter)
         && (event->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
         if (!event->isAutoRepeat() && m_sessionActive) {
@@ -1111,8 +1118,9 @@ void PreviewWindow::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
-    if (key == Qt::Key_Left || key == Qt::Key_Right) {
-        Q_EMIT navigateRequested(key == Qt::Key_Left ? -1 : 1);
+    const QKeySequence pressed(QKeyCombination(event->modifiers() & ~Qt::KeypadModifier,Qt::Key(key)));
+    if (pressed == m_settings->previousFileKey() || pressed == m_settings->nextFileKey()) {
+        Q_EMIT navigateRequested(pressed == m_settings->previousFileKey() ? -1 : 1);
         event->accept();
         return;
     }
@@ -1134,7 +1142,7 @@ void PreviewWindow::changeEvent(QEvent *event)
             if (!ignore && !m_resizing) {
                 // Deferred: do not tear the window down inside event delivery.
                 QTimer::singleShot(0, this, [this] {
-                    if (m_sessionActive && !isActiveWindow()) {
+                    if (m_sessionActive && !isActiveWindow() && !(QApplication::activePopupWidget() && isAncestorOf(QApplication::activePopupWidget()))) {
                         closePreview();
                     }
                 });
@@ -1256,14 +1264,13 @@ void PreviewWindow::handleMiddleClick()
 void PreviewWindow::resetActiveModule()
 {
     if(!m_current || m_current==m_infoView) return;
-    m_settings->resetModule(m_category);
+    m_settings->clearSavedSize(m_category);
     m_userSized[size_t(categoryIndex(m_category))]=false;
     applySettings();
-    m_current->resetPresentation();
     Q_EMIT settingsResetRequested();
     updateDecodeTarget();
     applyTargetSize(true);
-    m_toast->showMessage(tr_("Active module settings were reset to defaults"));
+    m_toast->showMessage(tr_("Saved size of this module was reset"));
 }
 
 bool PreviewWindow::eventFilter(QObject *watched, QEvent *event)
@@ -1322,9 +1329,12 @@ bool PreviewWindow::eventFilter(QObject *watched, QEvent *event)
                 keyPressEvent(key); return true;
             }
         }
+        if(key->key()==Qt::Key_S && key->modifiers()==(Qt::ControlModifier|Qt::ShiftModifier) && m_current==m_pdfView) {keyPressEvent(key);return true;}
+        const QKeySequence pressed(QKeyCombination(key->modifiers() & ~Qt::KeypadModifier,Qt::Key(key->key())));
+        if(pressed==m_settings->previousFileKey() || pressed==m_settings->nextFileKey()) {keyPressEvent(key);return true;}
         if (m_current == m_textView || m_current == m_pdfView || m_current == m_officeView) {
             if (key->modifiers()==Qt::NoModifier && (key->key()==Qt::Key_Space || key->key()==Qt::Key_Escape
-                || key->key()==Qt::Key_Left || key->key()==Qt::Key_Right)) { keyPressEvent(key); return true; }
+                )) { keyPressEvent(key); return true; }
             if (m_current->handleKey(key)) return true;
             // No permanent toolbar: retain normal keyboard document scrolling.
             if (key->modifiers()==Qt::NoModifier) {

@@ -235,14 +235,18 @@ MediaView::MediaView(Settings *settings, QWidget *parent)
     });
 
     connect(m_controls, &MediaControls::playPauseClicked, this, [this] {
+        m_userPlaybackChoice=true;
         if (m_player->playbackState() == QMediaPlayer::PlayingState) {
+            m_settings->setModulePlaying(sizeCategory(),false);
             m_player->pause();
         } else {
+            m_settings->setModulePlaying(sizeCategory(),true);
             if (m_player->mediaStatus() == QMediaPlayer::EndOfMedia) {
                 m_player->setPosition(0);
             }
             m_player->play();
         }
+        Q_EMIT playbackPreferenceChanged();
     });
     m_seekThrottle.setSingleShot(true);
     m_seekThrottle.setInterval(SeekThrottleMs);
@@ -293,7 +297,7 @@ MediaView::MediaView(Settings *settings, QWidget *parent)
     m_loadTimeout.setSingleShot(true);
     m_loadTimeout.setInterval(LoadTimeoutMs);
     connect(&m_loadTimeout, &QTimer::timeout, this, [this] {
-        if (m_active && (!m_loaded || (m_hasVideo && !m_surface->hasFrame() && m_settings->autoplay()))) {
+        if (m_active && (!m_loaded || (m_hasVideo && !m_surface->hasFrame() && m_settings->modulePlaying(sizeCategory())))) {
             const QString msg = tr_("Opening the file takes too long; it may be damaged or on a slow device");
             unload();
             Q_EMIT failed(msg);
@@ -410,13 +414,30 @@ void MediaView::loadStream(const QUrl &url, const QString &title)
 void MediaView::startSource(const QUrl &source)
 {
     m_player->setSource(source);
-    if (m_settings->autoplay()) {
+    if (m_settings->modulePlaying(sizeCategory())) {
         m_player->play(); // starts as soon as the media is loaded
+    } else {
+        m_player->pause(); // Decode the initial still frame without playing audio.
     }
+}
+
+void MediaView::applyPlaybackPreference()
+{
+    const auto generation=m_loadGeneration;
+    // FFmpeg can finish applying its initial pending state after LoadedMedia
+    // returns. Apply the actual stream category on the next event-loop turn.
+    QTimer::singleShot(0,this,[this,generation] {
+        if(generation!=m_loadGeneration || !m_active || !m_loaded || m_userPlaybackChoice)return;
+        if(m_settings->modulePlaying(sizeCategory()))m_player->play();
+        else m_player->pause();
+    });
 }
 
 void MediaView::unload()
 {
+    // A gesture override belongs only to the current source, not the next
+    // file's delayed audio/video classification. Persisted intent stays intact.
+    m_userPlaybackChoice = false;
     m_controlPressed = false;
     m_clickTimer.stop();
     m_panning = m_dragCandidate = false;
@@ -460,6 +481,7 @@ void MediaView::onMediaStatus(QMediaPlayer::MediaStatus status)
             m_loadTimeout.stop();
             updateMetaData();
             setHasVideo(m_player->hasVideo());
+            applyPlaybackPreference();
             if(m_hasVideo && m_videoSize.isEmpty() && m_sink->videoSize().isValid()) {
                 m_videoSize=m_sink->videoSize();
                 Q_EMIT naturalSizeChanged(naturalSize());
@@ -470,7 +492,7 @@ void MediaView::onMediaStatus(QMediaPlayer::MediaStatus status)
                     Q_EMIT ready();
                 }
             } else {
-                if (m_settings->autoplay() && !m_surface->hasFrame()) m_loadTimeout.start();
+                if (m_settings->modulePlaying(sizeCategory()) && !m_surface->hasFrame()) m_loadTimeout.start();
                 // Normally the first frame makes us ready; do not wait forever
                 // for streams that never deliver one (e.g. paused, no autoplay).
                 const auto generation = m_loadGeneration;
@@ -666,6 +688,7 @@ void MediaView::setHasVideo(bool video)
     showControls();
     update();
     if (changed) {
+        if(m_active && m_loaded)applyPlaybackPreference();
         Q_EMIT sizeCategoryChanged(sizeCategory());
         Q_EMIT naturalSizeChanged(naturalSize());
     }

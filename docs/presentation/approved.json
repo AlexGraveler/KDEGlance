@@ -195,6 +195,19 @@
       "published_aliases": [
         "docs/screenshots/02-Audio cover.png"
       ]
+    },
+    {
+      "file": "09-pdf-context-desktop.png",
+      "sha256": "a82556c23ee00991f6ce4d8301ed6a6704560238165650708065371ec71bde75",
+      "approved_on": "2026-12-29",
+      "approval": "Да, утверждаю.",
+      "feature": "Experimental PDF scrolling speed control",
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "credit": "Original fictional Bluewater Bay field guide and vector illustration created for KDEGlance",
+      "composition": "Native KDEGlance 2.2.0 on Plasma Wayland with light Dolphin and device groups hidden"
     }
   ]
 }

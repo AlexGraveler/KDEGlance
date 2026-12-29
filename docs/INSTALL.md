@@ -1,4 +1,6 @@
-# Install, update and remove KDEGlance 2.1.1
+# Install, update and remove KDEGlance 2.2.0
+
+On Ubuntu 26.04 amd64, run `sudo apt install ./kdeglance_2.2.0-1ubuntu26.04.1_amd64.deb`, then restart Dolphin. On Debian, build from source using the Debian recipe.
 
 ## Binary package
 
@@ -7,7 +9,7 @@ The release supplies a tested CachyOS/Arch **x86_64** package. Download it from
 release checksums, then install it using the system package manager:
 
 ```bash
-sudo pacman -U ./kdeglance-2.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./kdeglance-2.2.0-1-x86_64.pkg.tar.zst
 ```
 
 Pacman resolves the declared dependencies. Close and reopen Dolphin afterward;
@@ -21,7 +23,7 @@ retains its normal meaning. The context menu also offers KDEGlance: Quick Look.
 ## Build an Arch package from source
 
 Use a regular user account with `base-devel` and Git installed. The recipe is
-pinned to the official v2.1.1 source archive and runs its tests automatically.
+pinned to the official v2.2.0 source archive and runs its tests automatically.
 
 **Without LibreOffice:**
 

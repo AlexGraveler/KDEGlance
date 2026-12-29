@@ -33,6 +33,10 @@ for file in ('CMakeLists.txt','config-kdeglance.h.in','COPYING','LICENSE','READM
 for p in (root/'packaging/fedora').rglob('*'):
  if 'rpmbuild' in p.parts or '__pycache__' in p.parts:continue
  if p.is_file() and p.suffix in {'.py','.sh','.md','.spec'}:files.add(p.relative_to(root))
+for p in (root/'packaging/debian').rglob('*'):
+ if 'build' in p.relative_to(root/'packaging/debian').parts:continue
+ if p.is_file():files.add(p.relative_to(root))
+files.add(pathlib.Path('docs/LOCAL-TEST-2.2.0.md'))
 for p in (root/'docs/screenshots').glob('*.png'):files.add(p.relative_to(root))
 # Approved presentation assets are immutable inputs, never generated outputs.
 for p in (root/'docs/presentation').rglob('*'):

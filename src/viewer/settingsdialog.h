@@ -8,6 +8,7 @@ class QCheckBox;
 class QButtonGroup;
 class QKeySequenceEdit;
 class QLabel;
+class QComboBox;
 
 namespace KDEGlance
 {
@@ -33,7 +34,11 @@ private:
     QCheckBox *m_sync;
     QCheckBox *m_focusClose;
     QCheckBox *m_prestart;
-    QCheckBox *m_autoplay;
+    QKeySequenceEdit *m_previousFile;
+    QKeySequenceEdit *m_nextFile;
+    QLabel *m_navigationError;
+    QComboBox *m_audioPolicy;
+    QComboBox *m_videoPolicy;
     QCheckBox *m_hwdec;
     QCheckBox *m_rawEmbedded;
     QLabel *m_sizes;

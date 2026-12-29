@@ -64,6 +64,17 @@ public:
     bool save(QString *errorMessage = nullptr);
     void resetToDefaults();
     void resetModule(SizeCategory category);
+    void clearSavedSize(SizeCategory category);
+    bool modulePlaying(SizeCategory category) const;
+    void setModulePlaying(SizeCategory category, bool playing);
+    enum class PlaybackPolicy { Remember, AlwaysPlay, AlwaysPause };
+    PlaybackPolicy playbackPolicy(SizeCategory category) const;
+    void setPlaybackPolicy(SizeCategory category, PlaybackPolicy policy);
+    QKeySequence previousFileKey() const;
+    QKeySequence nextFileKey() const;
+    QString setNavigationKeys(const QKeySequence &previous, const QKeySequence &next);
+    double pdfScrollMultiplier() const;
+    void setPdfScrollMultiplier(double value);
     double moduleVolume(SizeCategory category) const;
     bool moduleMuted(SizeCategory category) const;
     bool moduleLoopVideo() const;

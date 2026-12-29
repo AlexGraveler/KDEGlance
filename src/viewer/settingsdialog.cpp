@@ -6,6 +6,7 @@
 #include "settings.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QButtonGroup>
 #include <QGroupBox>
 #include <QRadioButton>
@@ -30,7 +31,6 @@ SettingsDialog::SettingsDialog(Settings *settings, QWidget *parent)
     , m_sync(new QCheckBox(tr_("Select the previewed file in Dolphin"), this))
     , m_focusClose(new QCheckBox(tr_("Close the preview when it loses focus"), this))
     , m_prestart(new QCheckBox(tr_("Start KDEGlance in the background together with Dolphin (faster first preview)"), this))
-    , m_autoplay(new QCheckBox(tr_("Start playing audio and video automatically"), this))
     , m_hwdec(new QCheckBox(tr_("Use hardware video decoding when available (applies after restart)"), this))
     , m_rawEmbedded(new QCheckBox(tr_("Show the camera's embedded preview of RAW photos first (much faster)"), this))
     , m_sizes(new QLabel(this))
@@ -49,9 +49,24 @@ SettingsDialog::SettingsDialog(Settings *settings, QWidget *parent)
     defaultKey->setText(tr_("Default (Space)"));
     shortcutRow->addWidget(defaultKey);
     form->addRow(tr_("Quick Look key in Dolphin:"), shortcutRow);
+    m_previousFile=new QKeySequenceEdit(m_settings->previousFileKey(),this);
+    m_previousFile->setObjectName(u"previousFileKey"_s);m_previousFile->setMaximumSequenceLength(1);
+    m_nextFile=new QKeySequenceEdit(m_settings->nextFileKey(),this);
+    m_nextFile->setObjectName(u"nextFileKey"_s);m_nextFile->setMaximumSequenceLength(1);
+    form->addRow(tr_("Previous file:"),m_previousFile);form->addRow(tr_("Next file:"),m_nextFile);
+    m_navigationError=new QLabel(this);m_navigationError->setObjectName(u"navigationError"_s);m_navigationError->setWordWrap(true);m_navigationError->setStyleSheet(u"color:#b33030"_s);form->addRow(m_navigationError);
+    m_audioPolicy=new QComboBox(this);m_videoPolicy=new QComboBox(this);
+    m_audioPolicy->setObjectName(u"audioPlaybackPolicy"_s);m_videoPolicy->setObjectName(u"videoPlaybackPolicy"_s);
+    for(auto *combo:{m_audioPolicy,m_videoPolicy}) {
+        combo->addItems({tr_("Remember Play/Pause"),tr_("Always play"),tr_("Always open paused")});
+        connect(combo,qOverload<int>(&QComboBox::currentIndexChanged),this,&SettingsDialog::commit);
+    }
+    form->addRow(tr_("Audio playback:"),m_audioPolicy);form->addRow(tr_("Video playback:"),m_videoPolicy);
+    connect(m_previousFile,&QKeySequenceEdit::editingFinished,this,&SettingsDialog::commit);
+    connect(m_nextFile,&QKeySequenceEdit::editingFinished,this,&SettingsDialog::commit);
     layout->addLayout(form);
 
-    for (QCheckBox *box : {m_sync, m_focusClose, m_prestart, m_autoplay, m_hwdec, m_rawEmbedded}) {
+    for (QCheckBox *box : {m_sync, m_focusClose, m_prestart, m_hwdec, m_rawEmbedded}) {
         layout->addWidget(box);
         connect(box, &QCheckBox::toggled, this, &SettingsDialog::commit);
     }
@@ -83,7 +98,7 @@ SettingsDialog::SettingsDialog(Settings *settings, QWidget *parent)
     sizesRow->addWidget(forget);
     layout->addLayout(sizesRow);
 
-    auto *hint = new QLabel(tr_("Tip: a double middle click in the middle of the preview resets all KDEGlance settings."), this);
+    auto *hint = new QLabel(tr_("Tip: a double middle click resets only this module’s remembered window size."), this);
     hint->setWordWrap(true);
     hint->setForegroundRole(QPalette::PlaceholderText);
     layout->addWidget(hint);
@@ -115,6 +130,7 @@ SettingsDialog::~SettingsDialog()
     // QKeySequenceEdit emits editingFinished when it loses focus while the
     // dialog is being destroyed; this object must not be called back then.
     disconnect(m_shortcut, nullptr, this, nullptr);
+    disconnect(m_previousFile,nullptr,this,nullptr);disconnect(m_nextFile,nullptr,this,nullptr);
     m_loading = true;
 }
 
@@ -125,7 +141,9 @@ void SettingsDialog::load()
     m_sync->setChecked(m_settings->syncSelection());
     m_focusClose->setChecked(m_settings->closeOnFocusLoss());
     m_prestart->setChecked(m_settings->prestartService());
-    m_autoplay->setChecked(m_settings->autoplay());
+    m_previousFile->setKeySequence(m_settings->previousFileKey());m_nextFile->setKeySequence(m_settings->nextFileKey());
+    m_audioPolicy->setCurrentIndex(int(m_settings->playbackPolicy(SizeCategory::Audio)));
+    m_videoPolicy->setCurrentIndex(int(m_settings->playbackPolicy(SizeCategory::Video)));
     m_hwdec->setChecked(m_settings->hardwareDecoding());
     m_rawEmbedded->setChecked(m_settings->rawPreferEmbeddedPreview());
     m_syntax->setChecked(m_settings->syntaxHighlighting());
@@ -150,11 +168,24 @@ void SettingsDialog::commit()
     if (seq.isEmpty()) {
         seq = QKeySequence(Qt::Key_Space);
     }
+    if(seq==m_previousFile->keySequence() || seq==m_nextFile->keySequence()) {
+        m_navigationError->setText(tr_("This key is assigned to file navigation"));return;
+    }
+    // Validate the complete key set before changing any live setting. An
+    // invalid navigation edit must not leave Quick Look bound to an old
+    // navigation key after only half of the form has been committed.
+    Settings proposed=*m_settings;
+    proposed.setShortcut(seq);
+    const auto navigationError=proposed.setNavigationKeys(m_previousFile->keySequence(),m_nextFile->keySequence());
+    m_navigationError->setText(navigationError);
+    if(!navigationError.isEmpty())return;
     m_settings->setShortcut(seq);
+    m_settings->setNavigationKeys(m_previousFile->keySequence(),m_nextFile->keySequence());
     m_settings->setSyncSelection(m_sync->isChecked());
     m_settings->setCloseOnFocusLoss(m_focusClose->isChecked());
     m_settings->setPrestartService(m_prestart->isChecked());
-    m_settings->setAutoplay(m_autoplay->isChecked());
+    m_settings->setPlaybackPolicy(SizeCategory::Audio,Settings::PlaybackPolicy(m_audioPolicy->currentIndex()));
+    m_settings->setPlaybackPolicy(SizeCategory::Video,Settings::PlaybackPolicy(m_videoPolicy->currentIndex()));
     m_settings->setHardwareDecoding(m_hwdec->isChecked());
     m_settings->setRawPreferEmbeddedPreview(m_rawEmbedded->isChecked());
     m_settings->setSyntaxHighlighting(m_syntax->isChecked());

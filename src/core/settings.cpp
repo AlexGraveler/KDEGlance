@@ -414,6 +414,70 @@ double Settings::autoSizeFraction() const
     return doubleValue(Window, u"autoSizeFraction"_s, 0.3, 0.95);
 }
 
+void Settings::clearSavedSize(SizeCategory category)
+{
+    auto sizes = value(Window, u"sizes"_s).toObject();
+    sizes.remove(sizeCategoryKey(category));
+    setValue(Window, u"sizes"_s, sizes);
+}
+bool Settings::modulePlaying(SizeCategory category) const
+{
+    const auto policy = playbackPolicy(category);
+    if (policy == PlaybackPolicy::AlwaysPlay) return true;
+    if (policy == PlaybackPolicy::AlwaysPause) return false;
+    const auto v = value(sizeCategoryKey(category), u"playing"_s);
+    return v.isBool() ? v.toBool() : autoplay();
+}
+void Settings::setModulePlaying(SizeCategory category, bool playing)
+{ setValue(sizeCategoryKey(category), u"playing"_s, playing); }
+Settings::PlaybackPolicy Settings::playbackPolicy(SizeCategory category) const
+{
+    const auto v=value(sizeCategoryKey(category),u"playbackPolicy"_s).toString();
+    if(v==u"play"_s) return PlaybackPolicy::AlwaysPlay;
+    if(v==u"pause"_s) return PlaybackPolicy::AlwaysPause;
+    return PlaybackPolicy::Remember;
+}
+void Settings::setPlaybackPolicy(SizeCategory category, PlaybackPolicy policy)
+{ setValue(sizeCategoryKey(category), u"playbackPolicy"_s, policy==PlaybackPolicy::AlwaysPlay?u"play"_s:policy==PlaybackPolicy::AlwaysPause?u"pause"_s:u"remember"_s); }
+QKeySequence Settings::previousFileKey() const
+{
+    const auto key=QKeySequence::fromString(value(General,u"previousFileKey"_s).toString(),QKeySequence::PortableText);
+    return key.count()==1 && !key.isEmpty()?key:QKeySequence(Qt::Key_Left);
+}
+QKeySequence Settings::nextFileKey() const
+{
+    const auto key=QKeySequence::fromString(value(General,u"nextFileKey"_s).toString(),QKeySequence::PortableText);
+    return key.count()==1 && !key.isEmpty()?key:QKeySequence(Qt::Key_Right);
+}
+QString Settings::setNavigationKeys(const QKeySequence &previous,const QKeySequence &next)
+{
+    if(previous.isEmpty() || next.isEmpty() || previous.count()!=1 || next.count()!=1) return u"Choose one key or chord for each direction"_s;
+    if(previous==next) return u"Previous and next must use different keys"_s;
+    for(const auto &candidate:{previous,next}) {
+        if(candidate==shortcut()) return u"This key is assigned to Quick Look"_s;
+        const auto key=candidate[0].key();
+        if(key==Qt::Key_Shift || key==Qt::Key_Control || key==Qt::Key_Alt || key==Qt::Key_Meta || key==Qt::Key_unknown)
+            return u"Choose a key together with the modifier"_s;
+        // Image zoom/fit/page commands accept modifiers too. A navigation
+        // binding must not silently steal any of those existing commands.
+        for(const auto reserved:{Qt::Key_Plus,Qt::Key_Equal,Qt::Key_Minus,Qt::Key_F,Qt::Key_0,Qt::Key_1,Qt::Key_PageUp,Qt::Key_PageDown,Qt::Key_Escape,Qt::Key_R})
+            if(key==reserved) return u"This key is reserved by a viewer command"_s;
+        for(const auto &reserved:{u"Space"_s,u"Esc"_s,u"Return"_s,u"Enter"_s,u"Ctrl+C"_s,u"Ctrl+A"_s,u"Ctrl+Shift+S"_s,
+              u"F"_s,u"0"_s,u"R"_s,u"M"_s,u"+"_s,u"-"_s,u"="_s,u"Ctrl+PageDown"_s})
+            if(candidate==QKeySequence::fromString(reserved,QKeySequence::PortableText)) return u"This key is reserved by a viewer command"_s;
+    }
+    setValue(General,u"previousFileKey"_s,previous.toString(QKeySequence::PortableText));
+    setValue(General,u"nextFileKey"_s,next.toString(QKeySequence::PortableText));
+    return {};
+}
+double Settings::pdfScrollMultiplier() const
+{
+    const auto v=value(u"pdf"_s,u"scrollMultiplier"_s);
+    return v.isDouble() && std::isfinite(v.toDouble()) && v.toDouble()>=1 && v.toDouble()<=100?v.toDouble():54.0;
+}
+void Settings::setPdfScrollMultiplier(double v)
+{ if(std::isfinite(v)) setValue(u"pdf"_s,u"scrollMultiplier"_s,std::clamp(v,1.0,100.0)); }
+
 void Settings::resetModule(SizeCategory category)
 {
     auto sizes = value(Window, u"sizes"_s).toObject();

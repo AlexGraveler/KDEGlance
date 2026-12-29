@@ -7,6 +7,11 @@
 #include "rawdecoder.h"
 
 #include <QColorSpace>
+#include <QImageIOPlugin>
+#include <QPluginLoader>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QPainter>
@@ -26,6 +31,21 @@ namespace
 // this size; bigger ones are decoded again on demand (zoom).
 constexpr qint64 KeepFullBytes = 256ll * 1024 * 1024;
 
+std::unique_ptr<QImageIOHandler> tgaFallback(QFile &file)
+{
+    if(QFileInfo(file.fileName()).suffix().compare(QStringLiteral("tga"),Qt::CaseInsensitive)!=0 || !file.open(QIODevice::ReadOnly))return {};
+    for(const auto &directory:QCoreApplication::libraryPaths()) {
+        const auto path=QDir(directory).filePath(QStringLiteral("imageformats/kimg_tga.so"));
+        if(!QFileInfo::exists(path))continue;
+        QPluginLoader loader(path);
+        if(auto *plugin=qobject_cast<QImageIOPlugin*>(loader.instance())) {
+            file.seek(0);
+            auto handler=std::unique_ptr<QImageIOHandler>(plugin->create(&file,QByteArray("tga")));
+            if(handler && handler->canRead())return handler;
+        }
+    }
+    return {};
+}
 bool rotates90(QImageIOHandler::Transformations t)
 {
     return t & QImageIOHandler::TransformationRotate90;
@@ -121,6 +141,8 @@ ImageProbe probe(const QString &path, ContentKind kind)
     // BMP files named .dib), using the extension for TGA only.
     reader.setDecideFormatFromContent(QFileInfo(path).suffix().compare(u"tga"_s, Qt::CaseInsensitive) != 0);
     if (!reader.canRead()) {
+        QFile file(path);auto handler=tgaFallback(file);
+        if(handler) {result.naturalSize=handler->option(QImageIOHandler::Size).toSize();result.format="tga";result.ok=result.naturalSize.isValid();return result;}
         result.error = readerError(reader);
         return result;
     }
@@ -186,6 +208,31 @@ DecodedImage decode(const QString &path, ContentKind kind, const QSize &targetSi
     // BMP files named .dib), using the extension for TGA only.
     reader.setDecideFormatFromContent(QFileInfo(path).suffix().compare(u"tga"_s, Qt::CaseInsensitive) != 0);
     if (!reader.canRead()) {
+        QFile file(path);auto handler=tgaFallback(file);QImage image;
+        if (handler) {
+            const QSize natural = handler->option(QImageIOHandler::Size).toSize();
+            // Direct handlers do not apply QImageReader's allocation limit.
+            // Refuse oversized headers before asking KDE's TGA decoder to read.
+            const qint64 pixels = qint64(natural.width()) * natural.height();
+            if (!natural.isValid() || pixels > KeepFullBytes / 4) {
+                result.error = tr_("The image exceeds the memory limit");
+                return result;
+            }
+            if (!isCancelled(token) && handler->read(&image) && !image.isNull() && !isCancelled(token)) {
+                image = normalizeForDisplay(image);
+                result.naturalSize = image.size();
+                if (targetSize.isValid() && (image.width() > targetSize.width() * 3 / 2 || image.height() > targetSize.height() * 3 / 2)) {
+                    result.image = image.scaled(targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                    if (image.sizeInBytes() <= KeepFullBytes) result.fullImage = image;
+                    result.isFullResolution = false;
+                } else {
+                    result.image = image;
+                    result.isFullResolution = true;
+                }
+                result.ok = true;
+                return result;
+            }
+        }
         result.error = readerError(reader);
         return result;
     }

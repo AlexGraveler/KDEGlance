@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2026-12-29
+
+- Independent audio/video Play/Pause memory; module-size-only middle-double reset.
+- Native text selection and copy in PDF and converted office documents.
+- Spreadsheet and presentation preview; optional tested Calligra importers.
+- Recorded viewer-local navigation keys and a PDF-only scroll tuning prototype.
+- Hermetic default-open tests and Debian/Ubuntu packaging based on @sensorium’s #7.
+- Accelerated scrolling for converted documents from @guiodic’s #13.
+
 ## 2.1.1 — 2026-12-01
 
 ### Fixed

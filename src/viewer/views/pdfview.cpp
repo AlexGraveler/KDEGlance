@@ -18,6 +18,16 @@
 #include <QVariant>
 #include <QWheelEvent>
 #include <atomic>
+#include <QClipboard>
+#include <QMouseEvent>
+#include <limits>
+#include <type_traits>
+#include <QFrame>
+#include <QScreen>
+#include <QSlider>
+#include <QLabel>
+#include "style.h"
+#include <QHBoxLayout>
 #include <cmath>
 #include <poppler-qt6.h>
 
@@ -38,6 +48,57 @@ static bool abortPdfRender(const QVariant& payload)
     const auto* context = reinterpret_cast<const PdfRenderCancellation*>(payload.value<quintptr>());
     return context->session->cancelled || context->session->revision != context->revision;
 }
+struct PdfGlyph { int offset; QRectF box; int length; };
+struct PdfTextLayer { QString text; QList<PdfGlyph> glyphs; };
+struct PdfCursor { int page = -1; QPointF point; };
+static PdfTextLayer extractText(Poppler::Page *page)
+{
+    PdfTextLayer layer;
+    if (!page) return layer;
+    auto boxes=page->textList();
+    [&]<class Boxes>(Boxes &words) {
+        Poppler::TextBox *previous=nullptr;
+        for (auto &entry:words) {
+            auto *word=[&]<class T>(const T &p)->Poppler::TextBox* {
+                if constexpr(std::is_pointer_v<T>) return p; else return p.get();
+            }(entry);
+            if(previous) {
+                const auto a=previous->boundingBox(),b=word->boundingBox();
+                const bool sameLine=std::abs(a.center().y()-b.center().y())<std::max(a.height(),b.height())*0.5;
+                if(!sameLine)layer.text+=QLatin1Char('\n');
+                else if(previous->hasSpaceAfter() || std::abs(b.left()-a.right())>.3)layer.text+=QLatin1Char(' ');
+            }
+            const auto text=word->text();
+            for(int i=0;i<text.size() && layer.text.size()<200000;++i) {
+                auto box=word->charBoundingBox(i);
+                if(box.isEmpty()) box=word->boundingBox();
+                const auto code=text[i].unicode();
+                // Expand Latin presentation ligatures, preserving mathematical
+                // and circled symbols whose compatibility forms change meaning.
+                const auto piece=code>=0xfb00 && code<=0xfb06
+                    ? QString(text[i]).normalized(QString::NormalizationForm_KC) : QString(text[i]);
+                layer.glyphs.append({int(layer.text.size()),box,int(piece.size())});layer.text+=piece;
+            }
+            previous=word;
+            if(layer.text.size()>=200000)break;
+        }
+        if constexpr(std::is_pointer_v<typename Boxes::value_type>) qDeleteAll(words);
+    }(boxes);
+    return layer;
+}
+static int textOffset(const PdfTextLayer &layer,const QPointF &point)
+{
+    qreal best=std::numeric_limits<qreal>::max(); int offset=0;
+    for(const auto &glyph:layer.glyphs) {
+        const auto r=glyph.box;
+        const qreal dy=std::max({r.top()-point.y(),point.y()-r.bottom(),0.0});
+        const qreal dx=std::max({r.left()-point.x(),point.x()-r.right(),0.0});
+        const qreal distance=dy*1000+dx;
+        if(distance<best) {best=distance;offset=glyph.offset+(point.x()>=r.center().x()?glyph.length:0);}
+    }
+    return offset;
+}
+
 class PdfCanvas : public QAbstractScrollArea {
 public:
     explicit PdfCanvas(QWidget* parent)
@@ -56,6 +117,67 @@ public:
     QList<QRectF> pages;
     qreal scale = 1;
     bool fit = true;
+    QCache<int,PdfTextLayer> textCache{16384};
+    QSet<int> textPending;
+    PdfCursor anchor, cursor;
+    bool selecting=false, selection=false, allSelected=false;
+    quint64 selectionRevision=0;
+    PdfCursor cursorAt(const QPointF &point) const {
+        const QPointF location=point+QPointF(horizontalScrollBar()->value(),verticalScrollBar()->value());
+        for(int i=0;i<pages.size();++i)
+            if(location.y()<=pages[i].bottom() || i==pages.size()-1)
+                return {i,(location-pages[i].topLeft())/scale};
+        return {};
+    }
+    void requestText(int page) {
+        if(!session || textCache.contains(page) || textPending.contains(page))return;
+        textPending.insert(page); auto state=session;QPointer<PdfCanvas> guard(this);
+        QThreadPool::globalInstance()->start([state,page,guard] {
+            PdfTextLayer layer;
+            {QMutexLocker lock(&state->mutex); if(!state->cancelled) {auto p=state->document->page(page);layer=extractText(p.get());}}
+            QMetaObject::invokeMethod(qApp,[guard,state,page,layer=std::move(layer)]() mutable {
+                if(!guard || guard->session!=state)return;
+                guard->textPending.remove(page);
+                const int cost=std::max<qsizetype>(1,(layer.text.size()*2+layer.glyphs.size()*sizeof(PdfGlyph))/1024);
+                guard->textCache.insert(page,new PdfTextLayer(std::move(layer)),cost);guard->viewport()->update();
+            },Qt::QueuedConnection);
+        });
+    }
+    std::pair<PdfCursor,PdfCursor> orderedSelection() const {
+        auto a=anchor,b=cursor;
+        bool reverse=a.page>b.page;
+        if(a.page==b.page) {
+            if(const auto *layer=textCache.object(a.page))reverse=textOffset(*layer,a.point)>textOffset(*layer,b.point);
+            else reverse=a.point.y()>b.point.y()+2 || (std::abs(a.point.y()-b.point.y())<=2 && a.point.x()>b.point.x());
+        }
+        if(reverse)std::swap(a,b);
+        return {a,b};
+    }
+    void copySelection() {
+        if(!selection || !session)return;
+        const auto [a,b]=orderedSelection(); if(a.page<0 || b.page<0)return;
+        auto state=session;const auto revision=selectionRevision;const bool all=allSelected;QPointer<PdfCanvas> guard(this);
+        QThreadPool::globalInstance()->start([state,a,b,revision,all,guard] {
+            QString text;
+            for(int page=a.page;page<=b.page && text.size()<2*1024*1024 && !state->cancelled;++page) {
+                PdfTextLayer layer;
+                {QMutexLocker lock(&state->mutex);if(state->cancelled)break;auto p=state->document->page(page);layer=extractText(p.get());}
+                const int begin=page==a.page && !all?textOffset(layer,a.point):0;
+                const int end=page==b.page && !all?textOffset(layer,b.point):int(layer.text.size());
+                if(!text.isEmpty())text+=QLatin1Char('\n');
+                text+=layer.text.mid(std::min(begin,end),std::abs(end-begin)).left(2*1024*1024-text.size());
+            }
+            QMetaObject::invokeMethod(qApp,[guard,state,revision,text] {
+                if(guard && guard->session==state && guard->selectionRevision==revision && !text.isEmpty())QApplication::clipboard()->setText(text);
+            },Qt::QueuedConnection);
+        });
+    }
+    void clearSelection() {selecting=false;selection=false;allSelected=false;anchor={};cursor={};++selectionRevision;viewport()->update();}
+    void selectAll() {
+        if(!session || pages.isEmpty())return;
+        anchor={0,QPointF(-1,-1)};cursor={int(pages.size())-1,QPointF(session->sizes.last().width()+1,session->sizes.last().height()+1)};
+        selection=true;allSelected=true;++selectionRevision;viewport()->update();
+    }
     void recalc()
     {
         if (!session)
@@ -92,6 +214,28 @@ public:
     }
 
 protected:
+    void mousePressEvent(QMouseEvent *e) override {
+        if(e->button()==Qt::LeftButton && !(e->modifiers() & Qt::AltModifier) && session) {
+            anchor=cursor=cursorAt(e->position());allSelected=false;selecting=selection=true;++selectionRevision;
+            if(anchor.page>=0)requestText(anchor.page);
+            viewport()->setCursor(Qt::IBeamCursor);viewport()->update();e->accept();return;
+        }
+        QAbstractScrollArea::mousePressEvent(e);
+    }
+    void mouseMoveEvent(QMouseEvent *e) override {
+        if(selecting && (e->buttons() & Qt::LeftButton)) {
+            cursor=cursorAt(e->position());++selectionRevision;
+            if(cursor.page>=0)requestText(cursor.page);
+            if(e->position().y()<0)verticalScrollBar()->setValue(verticalScrollBar()->value()-20);
+            else if(e->position().y()>viewport()->height())verticalScrollBar()->setValue(verticalScrollBar()->value()+20);
+            viewport()->update();e->accept();return;
+        }
+        QAbstractScrollArea::mouseMoveEvent(e);
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override {
+        if(e->button()==Qt::LeftButton && selecting) {cursor=cursorAt(e->position());selecting=false;++selectionRevision;viewport()->update();e->accept();return;}
+        QAbstractScrollArea::mouseReleaseEvent(e);
+    }
     void resizeEvent(QResizeEvent* e) override
     {
         QAbstractScrollArea::resizeEvent(e);
@@ -128,6 +272,20 @@ protected:
                 painter.setPen(Qt::darkGray);
                 painter.drawText(target, Qt::AlignCenter, QStringLiteral("%1…").arg(i + 1));
                 requestPage(i);
+            }
+            if(selection && anchor.page>=0 && cursor.page>=0) {
+                const auto [a,b]=orderedSelection();
+                if(i>=a.page && i<=b.page) {
+                    if(const auto *layer=textCache.object(i)) {
+                        const int first=i==a.page && !allSelected?textOffset(*layer,a.point):0;
+                        const int last=i==b.page && !allSelected?textOffset(*layer,b.point):int(layer->text.size());
+                        painter.setPen(Qt::NoPen);painter.setBrush(QColor(48,140,225,95));
+                        for(const auto &glyph:layer->glyphs) if(glyph.offset>=first && glyph.offset<last) {
+                            const QRectF box(target.topLeft()+glyph.box.topLeft()*scale,glyph.box.size()*scale);
+                            painter.drawRect(box);
+                        }
+                    } else requestText(i);
+                }
             }
         }
     }
@@ -201,6 +359,19 @@ PdfView::PdfView(QWidget* parent, bool accelerateVerticalWheel)
 PdfView::~PdfView() { unload(); }
 bool PdfView::eventFilter(QObject* watched, QEvent* event)
 {
+    if(m_tuningMode && watched==m_canvas->viewport()
+        && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::MouseButtonRelease)) {
+        auto *mouse=static_cast<QMouseEvent*>(event);
+        if(mouse->button()==Qt::LeftButton && !(mouse->modifiers() & Qt::AltModifier)) {
+            // Open after release: a popup shown during press can consume the
+            // matching release as an outside click and immediately disappear.
+            if(event->type()==QEvent::MouseButtonRelease) {
+                if(m_scrollPopup && m_scrollPopup->isVisible())m_scrollPopup->hide();
+                else showScrollSettings();
+            }
+            return true;
+        }
+    }
     if (m_accelerateVerticalWheel && !m_forwardingWheel && event->type() == QEvent::Wheel
         && (watched == m_canvas->viewport() || watched == m_text->viewport()
             || watched == m_canvas->verticalScrollBar() || watched == m_text->verticalScrollBar())) {
@@ -215,7 +386,7 @@ bool PdfView::eventFilter(QObject* watched, QEvent* event)
             bool accepted = false;
             // Repeat the original vertical step: Qt caps a multiplied wheel
             // delta to one page. Forward the horizontal component only once.
-            for (int step = 0; step < 54; ++step) {
+            for (int step = 0; step < m_scrollMultiplier; ++step) {
                 QWheelEvent accelerated(wheel->position(), wheel->globalPosition(),
                     QPoint(step ? 0 : pixels.x(), pixels.y()),
                     QPoint(step ? 0 : angle.x(), angle.y()),
@@ -247,6 +418,7 @@ void PdfView::unload()
     m_canvas->session.reset();
     m_canvas->pages.clear();
     m_canvas->cache.clear();
+    m_canvas->textCache.clear();m_canvas->textPending.clear();m_canvas->clearSelection();
     m_canvas->pending.clear();
     m_canvas->viewport()->update();
     m_text->clear();
@@ -255,6 +427,7 @@ void PdfView::unload()
     setToolTip({});
     m_canvas->verticalScrollBar()->setValue(0);
     m_reflowRequested = false;
+    setTuningMode(false);
 }
 void PdfView::load(const PreviewItem& item)
 {
@@ -317,8 +490,8 @@ void PdfView::setZoom(qreal value) { m_canvas->zoomTo(value); }
 bool PdfView::isReflow() const { return !m_text->isHidden(); }
 bool PdfView::handleKey(QKeyEvent* e)
 {
-    if (isReflow() && e->matches(QKeySequence::Copy)) { m_text->copy(); return true; }
-    if (isReflow() && e->matches(QKeySequence::SelectAll)) { m_text->selectAll(); return true; }
+    if (e->matches(QKeySequence::Copy)) { if(isReflow()) m_text->copy();else m_canvas->copySelection();return true; }
+    if (e->matches(QKeySequence::SelectAll)) { if(isReflow()) m_text->selectAll();else m_canvas->selectAll();return true; }
     if (e->key() == Qt::Key_R && e->modifiers()==Qt::NoModifier) {
         setReflow(!m_reflowRequested); return true;
     }
@@ -380,5 +553,68 @@ void PdfView::setReflow(bool enabled)
             },
             Qt::QueuedConnection);
     });
+}
+}
+
+namespace KDEGlance {
+void PdfView::setScrollMultiplier(int value) {m_scrollMultiplier=std::clamp(value,1,100);}
+void PdfView::setTuningMode(bool enabled) {
+    m_tuningMode=enabled;
+    if(!enabled && !m_tuningBadge)return;
+    if(!m_tuningBadge) {
+        m_tuningBadge=new QLabel(this);m_tuningBadge->setObjectName(QStringLiteral("pdfTuningBadge"));
+        m_tuningBadge->setFixedSize(6,6);m_tuningBadge->move(12,12);
+        m_tuningBadge->setStyleSheet(QStringLiteral("background:#78b5d6;border-radius:3px;"));
+        m_tuningBadge->setToolTip(tr_("PDF tuning · Ctrl+Shift+S"));
+        m_tuningBadge->setAccessibleName(tr_("PDF tuning · Ctrl+Shift+S"));
+    }
+    m_tuningBadge->setVisible(enabled);m_tuningBadge->raise();
+    if(!enabled && m_scrollPopup)m_scrollPopup->hide();
+}
+void PdfView::resizeEvent(QResizeEvent *event)
+{
+    ContentView::resizeEvent(event);
+    if (m_scrollPopup && !m_scrollPopup->isHidden())
+        positionScrollSettings();
+}
+
+void PdfView::positionScrollSettings()
+{
+    auto *panel = m_scrollPopup;
+    panel->resize(std::min(278, std::max(0, width() - 16)),
+                  panel->sizeHint().height());
+    panel->move((width() - panel->width()) / 2, std::max(0, height() - panel->height() - 22));
+}
+
+void PdfView::showScrollSettings() {
+    if(!m_scrollPopup) {
+        // Keep the panel inside the preview. Native popup grabs require a
+        // compositor input serial and can steal focus on Wayland.
+        auto *popup=new QFrame(this);m_scrollPopup=popup;popup->setObjectName(QStringLiteral("pdfScrollSettings"));
+        popup->setStyleSheet(QStringLiteral("QFrame#pdfScrollSettings{background:rgba(17,21,28,218);border:1px solid rgba(255,255,255,35);border-radius:16px;}"));
+        auto *layout=new QHBoxLayout(popup);layout->setContentsMargins(18,8,10,8);layout->setSpacing(12);
+        auto *slider=new QSlider(Qt::Horizontal,popup);slider->setObjectName(QStringLiteral("pdfScrollMultiplier"));
+        slider->setRange(1,100);slider->setValue(m_scrollMultiplier);slider->setMaximumWidth(166);slider->setFixedHeight(28);slider->setToolTip(tr_("PDF scroll speed"));
+        slider->setStyleSheet(QStringLiteral(
+            "QSlider{background:transparent;}"
+            "QSlider::groove:horizontal{height:4px;background:rgba(255,255,255,78);border-radius:2px;}"
+            "QSlider::sub-page:horizontal{background:palette(highlight);border-radius:2px;}"
+            "QSlider::handle:horizontal{width:12px;margin:-4px 0;background:white;border-radius:6px;}"
+        ));
+        layout->addWidget(slider, 1);
+        auto *value=new QLabel(popup);value->setObjectName(QStringLiteral("pdfScrollValue"));
+        value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+        value->setStyleSheet(QStringLiteral("color:white;background:transparent;font-weight:600;"));
+        value->ensurePolished();
+        value->setFixedWidth(value->fontMetrics().horizontalAdvance(QStringLiteral("188%")) + 2);
+        layout->addWidget(value);
+        auto update=[value](int speed){value->setText(QStringLiteral("%1%").arg(qRound(speed*100.0/54)));};update(m_scrollMultiplier);
+        connect(slider,&QSlider::valueChanged,this,[this,update](int speed){setScrollMultiplier(speed);update(speed);Q_EMIT scrollMultiplierChanged(speed);});
+        auto *reset=new OverlayButton(int(Style::Glyph::RotateLeft),popup);reset->setObjectName(QStringLiteral("pdfScrollReset"));
+        reset->setFixedSize(28,28);reset->setBackdrop(false);reset->setToolTip(tr_("Default"));layout->addWidget(reset);
+        connect(reset,&QAbstractButton::clicked,slider,[slider]{slider->setValue(54);});
+    }
+    positionScrollSettings();
+    m_scrollPopup->show();m_scrollPopup->raise();
 }
 }

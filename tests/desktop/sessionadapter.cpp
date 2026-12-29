@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QSignalSpy>
 #include <QDateTime>
+#include <QDockWidget>
 #include <QScreen>
 
 class SessionAdapter : public QObject {
@@ -59,6 +60,9 @@ public Q_SLOTS:
     Q_SCRIPTABLE bool FocusFileView() {
         for(auto* top:QApplication::topLevelWidgets()) if(top->inherits("DolphinMainWindow"))
             for(auto* child:top->findChildren<QWidget*>()) if(child->inherits("DolphinView")) {
+                // Synthetic test input needs a Qt-active window as well as
+                // compositor activation. This does not emulate a Wayland seat.
+                QApplication::setActiveWindow(top);
                 child->setFocus(Qt::OtherFocusReason); return true;
             }
         return false;
@@ -111,6 +115,27 @@ public Q_SLOTS:
         }
         return false;
     }
+    Q_SCRIPTABLE bool Action(const QString &name) {
+        for(auto *w:QApplication::topLevelWidgets()) if(w->inherits("DolphinMainWindow"))
+            for(auto *a:w->findChildren<QAction*>()) if(a->objectName()==name){a->trigger();return true;}
+        return false;
+    }
+    Q_SCRIPTABLE QString Actions() {
+        QStringList actions;
+        for(auto *w:QApplication::topLevelWidgets()) if(w->inherits("DolphinMainWindow"))
+            for(auto *a:w->findChildren<QAction*>())actions<<a->objectName();
+        return actions.join(QLatin1Char('\n'));
+    }
+    Q_SCRIPTABLE bool Maximize() {
+        for(auto *w:QApplication::topLevelWidgets()) if(w->inherits("DolphinMainWindow")){w->showMaximized();for(auto *dock:w->findChildren<QDockWidget*>())dock->hide();return true;}
+        return false;
+    }
+    Q_SCRIPTABLE QString Widgets() {
+        QJsonArray rows;
+        auto *top=targetWindow();if(!top)return QStringLiteral("[]");
+        for(auto *w:top->findChildren<QWidget*>())rows.append(QJsonObject{{"name",w->objectName()},{"class",QString::fromLatin1(w->metaObject()->className())},{"visible",w->isVisible()},{"hidden",w->isHidden()},{"updates",w->updatesEnabled()},{"width",w->width()},{"height",w->height()}});
+        return QString::fromUtf8(QJsonDocument(QJsonObject{{"topUpdates",top->updatesEnabled()},{"exposed",top->windowHandle()&&top->windowHandle()->isExposed()},{"widgets",rows}}).toJson(QJsonDocument::Compact));
+    }
     Q_SCRIPTABLE QString Inspect() {
         auto* w=targetWindow(); if(!w) return QStringLiteral("{}");
         QJsonArray buttons,frames,combos;
@@ -139,6 +164,7 @@ public Q_SLOTS:
         auto *w=targetWindow();
         auto *target=w ? w->findChild<QWidget *>(name) : nullptr;
         if(!target)return false;
+        if(auto *area=qobject_cast<QAbstractScrollArea *>(target))target=area->viewport();
         QTest::mouseClick(target,Qt::LeftButton,{},QPoint(x,y));return true;
     }
     Q_SCRIPTABLE bool Wheel(const QString &name, int x, int y, int delta, bool control) {

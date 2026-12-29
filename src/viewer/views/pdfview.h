@@ -3,6 +3,7 @@
 #include "contentview.h"
 #include <memory>
 class QPlainTextEdit;
+class QLabel;
 namespace KDEGlance {
 struct PdfSession;
 class PdfCanvas;
@@ -22,6 +23,12 @@ public:
     void setZoom(qreal zoom);
     bool isReflow() const;
     bool handleKey(QKeyEvent* event) override;
+    void setScrollMultiplier(int value);
+    int scrollMultiplier() const {return m_scrollMultiplier;}
+    void setTuningMode(bool enabled);
+    bool tuningMode() const {return m_tuningMode;}
+Q_SIGNALS:
+    void scrollMultiplierChanged(int value);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -33,6 +40,13 @@ private:
     PdfCanvas* m_canvas;
     QPlainTextEdit* m_text;
     bool m_reflowRequested = false;
+    int m_scrollMultiplier=54;
+    bool m_tuningMode=false;
+    QLabel *m_tuningBadge=nullptr;
+    QWidget *m_scrollPopup=nullptr;
+    void showScrollSettings();
+    void positionScrollSettings();
+    void resizeEvent(QResizeEvent *event) override;
     bool m_accelerateVerticalWheel;
     bool m_forwardingWheel = false;
 };

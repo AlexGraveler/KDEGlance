@@ -1,4 +1,4 @@
-# Testing KDEGlance 2.1.1
+# Testing KDEGlance 2.2.0
 
 ## Build and mandatory checks
 
@@ -111,7 +111,7 @@ synthetic FODT input, not generated media libraries or a developer's settings.
 
 ## 2.1.0 coverage
 
-There are 18 CTest suites with the available Node.js and Dolphin integration.
+There are 20 CTest suites including localfeaturestest and expandedofficeformats with the available Node.js and Dolphin integration.
 `presentationtest` covers Markdown memory, syntax on/off and palette changes,
 shared filename placement/font/transparency, control visibility, video wheel
 window/crop zoom and one-page settings. Media tests exercise the actual audio

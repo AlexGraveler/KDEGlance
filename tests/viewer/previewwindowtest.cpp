@@ -674,8 +674,8 @@ private Q_SLOTS:
         QCOMPARE(reset.size(), 1);
         QVERIFY(!m_settings->savedSize(SizeCategory::Image));
         QVERIFY(!m_settings->syncSelection()); // global settings are untouched
-        QCOMPARE(m_window->imageView()->rotation(),0);
-        QVERIFY(!m_window->imageView()->isMirrored());
+        QCOMPARE(m_window->imageView()->rotation(),270);
+        QVERIFY(m_window->imageView()->isMirrored());
         QTest::qWait(QApplication::doubleClickInterval() + 200);
         QCOMPARE(closed.size(), 0); // a reset does not close the preview
         QVERIFY(m_window->isVisible());

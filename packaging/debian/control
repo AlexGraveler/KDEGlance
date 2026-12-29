@@ -1,0 +1,30 @@
+Source: kdeglance
+Section: kde
+Priority: optional
+Maintainer: KDEGlance contributors <noreply@github.com>
+Build-Depends: debhelper-compat (= 13), cmake, ninja-build, pkgconf,
+ extra-cmake-modules, qt6-base-dev (>= 6.8), qt6-multimedia-dev,
+ qt6-svg-dev, qt6-5compat-dev, qt6-image-formats-plugins,
+ libkf6coreaddons-dev, libkf6kio-dev, libkf6service-dev,
+ libkf6windowsystem-dev, libkf6syntaxhighlighting-dev,
+ libpoppler-qt6-dev, libraw-dev, kimageformat6-plugins, kio6,
+ dbus-daemon, desktop-file-utils, shared-mime-info,
+ ffmpeg, imagemagick, nodejs, python3, qpdf
+Rules-Requires-Root: no
+Standards-Version: 4.7.0
+Homepage: https://github.com/AlexGraveler/KDEGlance
+
+Package: kdeglance
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+ dolphin, hicolor-icon-theme, kimageformat6-plugins,
+ qt6-image-formats-plugins, kio-fuse, qt6-wayland, procps,
+ init-system-helpers (>= 1.66)
+Recommends: kio-extras
+Suggests: libreoffice-writer, libreoffice-calc, libreoffice-impress,
+ calligra, fluidsynth, fluid-soundfont-gm
+Description: Local test build of Quick Look-style previews for Dolphin
+ Preview images, RAW, audio, video, text, source code, Markdown, PDF,
+ office documents, spreadsheets and presentations. Dolphin plugins and
+ on-demand D-Bus/systemd user integration are included.
+ Office suites are optional; no office converter is installed automatically.

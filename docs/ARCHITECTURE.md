@@ -1,4 +1,4 @@
-# KDEGlance 2.1.1 architecture
+# KDEGlance 2.2.0 architecture
 
 The application is C++20/Qt6/KF6. The resident viewer, Dolphin plugins, settings
 schema and D-Bus identities are preserved from the accepted local implementation.
@@ -82,7 +82,7 @@ KWin global configuration and bindings are never rewritten.
 video, audio, PDF, text and office window sizes are separate; old document geometry
 is migrated into independent document groups. Audio/video volume and mute are
 scoped, video Repeat is scoped, autoplay/hardware policies remain global.
-Double-middle-click resets only the active module. An explicit whole-application
+Double-middle-click resets only the active module’s window size. An explicit whole-application
 reset is a separate command/Settings action.
 
 Closing releases media sources and cancels loads/conversions but leaves the

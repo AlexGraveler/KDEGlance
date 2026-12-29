@@ -25,7 +25,7 @@ const QHash<QString, ContentKind> &extensionFallback()
             t.insert(e, ContentKind::Raw);
         }
         for (const auto &e : {u"txt"_s,u"log"_s,u"md"_s,u"markdown"_s,u"csv"_s,u"ini"_s,u"json"_s,u"xml"_s,u"yaml"_s,u"yml"_s,u"conf"_s,u"toml"_s,u"cpp"_s,u"h"_s,u"py"_s,u"js"_s,u"sh"_s,u"sql"_s,u"css"_s}) t.insert(e, ContentKind::Text);
-        for (const auto &e : {u"doc"_s,u"docx"_s,u"docm"_s,u"rtf"_s,u"odt"_s,u"ott"_s,u"fodt"_s,u"pages"_s}) t.insert(e, ContentKind::Office);
+        for (const auto &e : {u"doc"_s,u"docx"_s,u"docm"_s,u"rtf"_s,u"odt"_s,u"ott"_s,u"fodt"_s,u"pages"_s,u"xls"_s,u"xlsx"_s,u"xlsm"_s,u"ods"_s,u"ots"_s,u"fods"_s,u"ppt"_s,u"pptx"_s,u"pptm"_s,u"pps"_s,u"ppsx"_s,u"odp"_s,u"otp"_s,u"fodp"_s}) t.insert(e, ContentKind::Office);
         t.insert(u"pdf"_s, ContentKind::Pdf);
         const auto images = {u"hdr"_s, u"psb"_s, u"jfif"_s, u"dib"_s, u"pbm"_s, u"pgm"_s, u"ppm"_s, u"pnm"_s, u"j2k"_s, u"jpf"_s, u"jpx"_s, u"jxl"_s, u"qoi"_s};
         for (const auto &e : images) {
@@ -75,7 +75,14 @@ ContentKind kindForMime(const QMimeType &mime)
     if (name == u"application/pdf"_s) return ContentKind::Pdf;
     if (inheritsAny(mime, {u"application/msword", u"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                           u"application/vnd.ms-word.document.macroEnabled.12", u"application/vnd.oasis.opendocument.text",
-                          u"application/vnd.oasis.opendocument.text-template", u"application/rtf", u"text/rtf"})) return ContentKind::Office;
+                          u"application/vnd.oasis.opendocument.text-template", u"application/rtf", u"text/rtf",
+                          u"application/vnd.ms-excel",u"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                          u"application/vnd.ms-excel.sheet.macroEnabled.12",u"application/vnd.oasis.opendocument.spreadsheet",
+                          u"application/vnd.oasis.opendocument.spreadsheet-template",u"application/vnd.oasis.opendocument.spreadsheet-flat-xml",
+                          u"application/vnd.ms-powerpoint",u"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                          u"application/vnd.openxmlformats-officedocument.presentationml.slideshow",u"application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+                          u"application/vnd.oasis.opendocument.presentation",u"application/vnd.oasis.opendocument.presentation-template",
+                          u"application/vnd.oasis.opendocument.presentation-flat-xml"})) return ContentKind::Office;
     if (name.startsWith(u"text/"_s) || name == u"application/json"_s || name == u"application/xml"_s || name == u"application/yaml"_s) return ContentKind::Text;
     if (mime.inherits(u"image/x-dcraw"_s)) {
         return ContentKind::Raw;

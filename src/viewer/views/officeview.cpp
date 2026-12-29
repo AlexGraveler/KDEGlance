@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "officeview.h"
 #include "pdfview.h"
+#include "officeconverter.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -14,7 +15,7 @@
 namespace KDEGlance {
 OfficeView::OfficeView(QWidget* parent)
     : ContentView(parent)
-    , m_pdf(new PdfView(this, false))
+    , m_pdf(new PdfView(this))
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -70,14 +71,9 @@ bool OfficeView::handleKey(QKeyEvent* e) { return m_pdf->handleKey(e); }
 void OfficeView::load(const PreviewItem& item)
 {
     unload();
-    // Prefer the real system executable over wrappers or user-defined shell aliases.
-    QString office = QStringLiteral("/usr/bin/libreoffice");
-    if (!QFileInfo(office).isExecutable())
-        office = QStandardPaths::findExecutable(QStringLiteral("libreoffice"));
-    if (office.isEmpty()) {
-        Q_EMIT failed(tr_("Office preview needs LibreOffice"));
-        return;
-    }
+    const auto converter=officeConverter(QFileInfo(item.path).suffix().toLower());
+    if(!converter) {Q_EMIT failed(tr_("Office preview needs LibreOffice or a compatible Calligra converter"));return;}
+    const QString office=converter->executable;
     m_cache = std::make_unique<QTemporaryDir>();
     if (!m_cache->isValid()) {
         Q_EMIT failed(tr_("Cannot create a temporary office profile"));
@@ -117,6 +113,12 @@ void OfficeView::load(const PreviewItem& item)
     auto environment = QProcessEnvironment::systemEnvironment();
     environment.insert(QStringLiteral("SAL_USE_VCLPLUGIN"), QStringLiteral("svp"));
     environment.remove(QStringLiteral("LD_PRELOAD"));
+    if(converter->calligra) {
+        environment.insert(QStringLiteral("QT_QPA_PLATFORM"),QStringLiteral("offscreen"));
+        environment.insert(QStringLiteral("XDG_CONFIG_HOME"),m_cache->filePath(QStringLiteral("config")));
+        environment.insert(QStringLiteral("XDG_CACHE_HOME"),m_cache->filePath(QStringLiteral("cache")));
+        environment.insert(QStringLiteral("XDG_DATA_HOME"),m_cache->filePath(QStringLiteral("data")));
+    }
     process->setProcessEnvironment(environment);
     connect(process, &QProcess::readyReadStandardOutput, this,
         [this, process] { m_log = (m_log + QString::fromUtf8(process->readAllStandardOutput())).right(4096); });
@@ -129,7 +131,7 @@ void OfficeView::load(const PreviewItem& item)
         m_process = nullptr;
         process->deleteLater();
         if (status != QProcess::NormalExit || code != 0 || !QFileInfo::exists(pdf) || QFileInfo(pdf).size() == 0) {
-            const auto error = tr_("LibreOffice could not convert this document: %1").arg(m_log);
+            const auto error = tr_("The office converter could not convert this document: %1").arg(m_log);
             unload();
             Q_EMIT failed(error);
             return;
@@ -142,14 +144,23 @@ void OfficeView::load(const PreviewItem& item)
     connect(process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             unload();
-            Q_EMIT failed(tr_("LibreOffice could not be started"));
+            Q_EMIT failed(tr_("The office converter could not be started"));
         }
     });
+    const QString suffix=QFileInfo(item.path).suffix().toLower();
+    const bool sheet=QStringList{QStringLiteral("xls"),QStringLiteral("xlsx"),QStringLiteral("xlsm"),QStringLiteral("ods"),QStringLiteral("ots"),QStringLiteral("fods")}.contains(suffix);
+    const bool slides=QStringList{QStringLiteral("ppt"),QStringLiteral("pptx"),QStringLiteral("pptm"),QStringLiteral("pps"),QStringLiteral("ppsx"),QStringLiteral("odp"),QStringLiteral("otp"),QStringLiteral("fodp")}.contains(suffix);
+    const QString filter=sheet?QStringLiteral("pdf:calc_pdf_Export:{\"SinglePageSheets\":{\"type\":\"boolean\",\"value\":\"true\"}}"):
+                         slides?QStringLiteral("pdf:impress_pdf_Export"):QStringLiteral("pdf:writer_pdf_Export");
     m_timeout.start();
+    if(converter->calligra) {
+        process->start(office,{QStringLiteral("--batch"),QFileInfo(item.path).absoluteFilePath(),pdf});
+        return;
+    }
     process->start(office,
         { QStringLiteral("-env:UserInstallation=") + QUrl::fromLocalFile(profile).toString(), QStringLiteral("--headless"),
             QStringLiteral("--nologo"), QStringLiteral("--nodefault"), QStringLiteral("--nofirststartwizard"),
-            QStringLiteral("--norestore"), QStringLiteral("--convert-to"), QStringLiteral("pdf:writer_pdf_Export"),
+            QStringLiteral("--norestore"), QStringLiteral("--convert-to"), filter,
             QStringLiteral("--outdir"), pdfDir, QFileInfo(item.path).absoluteFilePath() });
 }
 }

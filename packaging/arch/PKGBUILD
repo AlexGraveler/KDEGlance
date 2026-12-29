@@ -1,8 +1,8 @@
 # Maintainer: KDEGlance contributors
-# Build from the pinned upstream release: makepkg -si
+
 
 pkgname=kdeglance
-pkgver=2.1.1
+pkgver=2.2.0
 pkgrel=1
 url="https://github.com/AlexGraveler/KDEGlance"
 pkgdesc="File previews for Dolphin: images, RAW, audio, video and documents"
@@ -36,6 +36,7 @@ depends=(
 )
 optdepends=(
   'libreoffice: Office document previews (DOC, DOCX, ODT and other supported formats)'
+  'calligra: optional native converter for DOC, DOCX, ODT, PPT and ODP'
   'kio-extras: SMB and additional network protocols'
   'libheif: HEIF/HEIC photos (kimageformats plugin)'
   'libavif: AVIF images (kimageformats plugin)'
@@ -50,7 +51,7 @@ makedepends=('cmake' 'ninja' 'pkgconf')
 checkdepends=('dbus' 'imagemagick' 'python' 'qpdf' 'desktop-file-utils' 'nodejs')
 install=kdeglance.install
 source=("${url}/releases/download/v${pkgver}/kdeglance-${pkgver}.tar.gz")
-sha256sums=('7dc0e844a0d0cac0e3355dbe0b1d5b0079b5b4f819beb981230ca75d6ae10926')
+sha256sums=('ddec8e75e239e623d91bb8adbbecc7470ca3cdae595b0868808cdeca7fad8ce7')
 
 prepare() {
   # Fail on an unexpected archive layout/version instead of building another ref.

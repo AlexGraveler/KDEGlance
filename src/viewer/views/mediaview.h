@@ -108,6 +108,7 @@ public:
 
 Q_SIGNALS:
     void fullscreenRequested();
+    void playbackPreferenceChanged();
     void controlsVisibilityChanged(bool visible);
     void wheelDisplaySizeRequested(const QSizeF &size, const QPointF &anchor);
 
@@ -125,6 +126,7 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    void applyPlaybackPreference();
     void startSource(const QUrl &source);
     void onMediaStatus(QMediaPlayer::MediaStatus status);
     void onError(QMediaPlayer::Error error, const QString &message);
@@ -156,6 +158,7 @@ private:
     quint64 m_loadGeneration = 0;
     bool m_active = false;
     bool m_loaded = false;
+    bool m_userPlaybackChoice = false;
     bool m_ready = false;
     bool m_hasVideo = false;
     bool m_initialKindIsVideo = false;

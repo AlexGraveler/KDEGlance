@@ -23,8 +23,8 @@ bool ContentView::eventFilter(QObject* watched, QEvent* event)
     if (!viewport || !viewport->property("kdeglanceDocumentDrag").toBool()) return QWidget::eventFilter(watched,event);
     if (event->type()==QEvent::MouseButtonPress) {
         auto* mouse=static_cast<QMouseEvent*>(event);
-        // Shift-drag retains text selection; a plain/Alt drag moves the window.
-        if (mouse->button()==Qt::LeftButton && !(mouse->modifiers() & (Qt::ShiftModifier|Qt::ControlModifier))) {
+        // Normal dragging selects text. Alt is the explicit window-move gesture.
+        if (mouse->button()==Qt::LeftButton && (mouse->modifiers() & Qt::AltModifier)) {
             m_documentDrag=viewport; m_documentPress=mouse->position(); return true;
         }
     } else if (event->type()==QEvent::MouseMove && m_documentDrag==viewport) {

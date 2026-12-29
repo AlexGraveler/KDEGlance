@@ -1,4 +1,4 @@
-# KDEGlance 2.1.1 format support
+# KDEGlance 2.2.0 format support
 
 Source of truth: `src/core/filetype.cpp`, `src/viewer/formatregistry.cpp`, the
 installed Qt plugins, LibRaw, FFmpeg, Poppler and LibreOffice. File-type detection
@@ -20,6 +20,8 @@ camera model or document variant universally decodable.
 | Text | TXT, LOG, MD/MARKDOWN, CSV, INI, JSON, XML, YAML/YML, CONF, TOML and common source text | Read-only Qt text view; automatic encoding heuristic; CSV/JSON/XML are displayed as text, not structured editors |
 | PDF | PDF | Poppler Qt6; continuous pages, asynchronous raster cache, zoom, optional text-layer reflow; no OCR |
 | Writer documents | DOC, DOCX, DOCM, RTF, ODT, OTT, FODT | Headless LibreOffice conversion to temporary PDF; tested fixtures are generated from synthetic FODT |
+| Spreadsheets | XLS, XLSX, XLSM, ODS, OTS, FODS | LibreOffice Calc |
+| Presentations | PPT, PPTX, PPTM, PPS, PPSX, ODP, OTP, FODP | LibreOffice Impress |
 | Apple Pages | PAGES | Experimental LibreOffice import only; not guaranteed or listed as stable office support |
 
 QOI, XCF, Krita/OpenRaster and some uncommon registry entries are experimental.

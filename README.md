@@ -1,4 +1,4 @@
-# KDEGlance 2.1.1
+# KDEGlance 2.2.0
 
 Quick Look-style file previews for **Dolphin on KDE Plasma 6**. Select a file and
 press **Space** to inspect it in a minimal, frameless window. Browse the folder
@@ -11,13 +11,25 @@ Arch Linux with equivalent dependencies and Fedora 44 KDE Plasma share one
 codebase. Fedora RPM build instructions are included; availability of tested
 binary packages is recorded separately for each platform.
 
-[Downloads and releases](https://github.com/AlexGraveler/KDEGlance/releases/tag/v2.1.1) ·
+[Downloads and releases](https://github.com/AlexGraveler/KDEGlance/releases/tag/v2.2.0) ·
 [Release notes](RELEASE-NOTES.md) · [Installation](docs/INSTALL.md) ·
 [Validation](docs/RELEASE-VALIDATION.md)
 
 Version 2.1.0 adds syntax highlighting, Markdown mode memory, shared filenames,
 independent audio/video repeat, improved video zoom and a darker audio placeholder.
 It includes all fixes from 2.0.4 and earlier releases. See [release notes](RELEASE-NOTES.md).
+
+## What’s new in 2.2.0
+
+- Audio and video remember your last explicit Play or Pause choice independently, even after a restart.
+- Drag to select text in plain text, Markdown, PDFs and converted Office documents. Press **Ctrl+C** to copy. Scanned pages need a text layer. Use **Alt+drag** to move the window.
+- Preview spreadsheets and presentations with LibreOffice Calc and Impress. Wide spreadsheets fit one PDF page per sheet.
+- Choose your own previous and next file shortcuts in Settings. Left and Right remain the defaults. The shortcuts apply inside the preview.
+- Converted Office documents now use the same vertical scrolling acceleration as PDF files.
+- If LibreOffice is absent, KDEGlance can use Calligra’s native converter for ODT, DOC, DOCX, ODP and PPT.
+- Double-clicking the middle mouse button resets only the current module’s window size, preserving playback and display preferences.
+- Debian/Ubuntu packaging is included, with an amd64 package for Ubuntu 26.04.
+- Arch Linux and CachyOS builds now isolate the default application test from desktop MIME associations, including WAV aliases.
 
 ## Features
 
@@ -29,10 +41,10 @@ It includes all fixes from 2.0.4 and earlier releases. See [release notes](RELEA
 - Images, camera RAW, animations, video, audio, text, Markdown, PDF and Writer
   documents share a minimal frameless presentation.
 - Remembered window sizes are independent for images, video, audio, PDF, text and
-  office documents. Double-click the middle button to reset only the active module.
+  office documents. Double-click the middle button to reset only the active module’s window size.
 - A resident, D-Bus-activated viewer is reused between previews. Closing a preview
   releases its playback source without terminating the background service.
-- Focus-loss closing, selection synchronization, background prestart, autoplay,
+- Focus-loss closing, selection synchronization, background prestart, playback memory,
   hardware decoding and image/RAW preferences are configurable.
 - Files are viewed, not edited. Rotation, reflection, zoom, decoding and document
   conversion do not modify the original.
@@ -111,6 +123,8 @@ See [the format and dependency matrix](docs/FORMATS.md).
 | Text | TXT, LOG, MD/Markdown, CSV, INI, JSON, XML, YAML/YML, CONF, TOML and plain-text source files |
 | PDF | PDF, including continuous page viewing and optional text reflow |
 | Office documents | DOC, DOCX, DOCM, RTF, ODT, OTT and FODT through LibreOffice Writer-to-PDF conversion |
+| Spreadsheets | XLS, XLSX, XLSM, ODS, OTS, FODS via Calc |
+| Presentations | PPT, PPTX, PPTM, PPS, PPSX, ODP, OTP, FODP via Impress |
 
 Apple Pages and some less common image/tracker formats are experimental; they are
 not advertised as guaranteed document support. Spreadsheets, presentations,
@@ -195,6 +209,22 @@ not intentionally run macros; the temporary profile disables macro execution
 and link updates. Documents are not modified or saved back. Import fidelity is
 limited by LibreOffice; password-protected or damaged documents may fail.
 
+### Experimental feature: Contextual settings
+
+KDEGlance 2.2.0 introduces an experimental contextual settings mode, currently available for PDF previews.
+
+You can now adjust the scrolling speed directly within the preview window without opening a separate settings dialog.
+
+- Press Ctrl+Shift+S to activate settings mode.
+- Click anywhere on the document to display the scrolling speed control.
+- Adjust the scrolling speed using the slider.
+- Changes are saved automatically.
+- Press Ctrl+Shift+S again to exit settings mode.
+
+This experimental feature may be extended to other preview modules in future releases.
+
+![PDF scrolling speed control in KDEGlance 2.2.0](docs/presentation/09-pdf-context-desktop.png)
+
 ## Keyboard and mouse controls
 
 | Input | Action |
@@ -202,10 +232,10 @@ limited by LibreOffice; password-protected or damaged documents may fail.
 | Space in Dolphin's file view | Open/toggle preview; text-entry fields keep normal Space behavior |
 | Space / Escape in preview | Close; Escape first leaves fullscreen video |
 | Enter / keypad Enter | Close preview and open the original file/URL in its default application |
-| Left / Right | Previous / next file; synchronize the source Dolphin selection when enabled |
+| Left / Right (configurable) | Previous / next file; synchronize the source Dolphin selection when enabled |
 | Leftmost / rightmost 20% of image, cover or video content | Previous / next file, outside playback controls |
 | Center content click | Close preview |
-| Single middle click / double middle click | Close / reset only the active module |
+| Single middle click / double middle click | Close / reset only the active module’s window size |
 | Wheel on photo | Temporary image zoom and adaptive window size |
 | Drag overflowing photo without Alt | Pan the photo inside the window |
 | Alt + drag photo | Move the window, preserving local image state |
@@ -220,7 +250,9 @@ limited by LibreOffice; password-protected or damaged documents may fail.
 | Speaker click; wheel over volume control | Mute; adjust volume |
 | Wheel over video; drag zoomed video | Zoom; pan; Alt-drag moves the window |
 | Wheel over text/PDF; document navigation keys | Scroll |
-| Drag text/PDF; Shift + drag | Move window; select text respectively |
+| Drag in text/PDF/Office previews | Select text |
+| Ctrl+C with text selected | Copy the selection |
+| Alt + drag in documents | Move the window |
 | Markdown M | Toggle rendered Markdown / source |
 | Text Ctrl+PageDown | Load the next text chunk |
 | Focus outside preview | Close if focus-loss closing is enabled |
@@ -238,19 +270,25 @@ The choice is persistent, and bottom placement avoids the playback controls.
 Settings stays on one page and uses your Plasma palette, fonts and widget style.
 The syntax-highlighting option includes a large-file performance warning.
 
+## Ubuntu 26.04 / Debian
+
+On Ubuntu 26.04 amd64, download the .deb from the release and run
+`sudo apt install ./kdeglance_2.2.0-1ubuntu26.04.1_amd64.deb`. Restart Dolphin.
+For Debian, use the [native build recipe](packaging/debian/README.md).
+
 ## Fedora 44 / Fedora 45
 
 Fedora packaging shares the complete source with Arch/CachyOS, including the
-2.0.4 KWin and decoder fixes. Use the matching RPM **if listed among the 2.1.1
+2.0.4 KWin and decoder fixes. Use the matching RPM **if listed among the 2.2.0
 release assets**, and verify SHA256SUMS. Source build instructions and platform
 validation are in [Fedora packaging](packaging/fedora/README.md).
 
 ```bash
 # Fedora 44; use fc45 on Fedora 45.
-sudo dnf install ./kdeglance-2.1.1-1.fc44.x86_64.rpm
+sudo dnf install ./kdeglance-2.2.0-1.fc44.x86_64.rpm
 ```
 
-LibreOffice is optional. Install `libreoffice-writer` only for Office previews.
+LibreOffice is optional. Install Writer, Calc or Impress for the Office formats you use.
 
 ## Installation on Arch Linux / CachyOS
 
@@ -267,7 +305,7 @@ cd KDEGlance/packaging/arch
 makepkg -si
 ```
 
-This installs KDEGlance without requiring LibreOffice. Office document previews will display a message explaining that LibreOffice is needed.
+This installs KDEGlance without requiring LibreOffice. When no compatible converter is available, Office previews explain what to install.
 
 ### Option 2: Install with LibreOffice (Office document previews)
 
@@ -334,8 +372,7 @@ files; it preserves your settings. No global KDE settings are changed.
 - Automatic legacy-text detection is heuristic. PDF reflow is not OCR, and office
   conversion is not guaranteed to preserve every layout detail.
 - The explicit whole-application reset in Settings/CLI differs from double-middle
-  reset: only the latter is scoped to the active module. Global autoplay/hardware
-  policies remain global.
+  reset, which clears only the active module’s saved size.
 
 ## Development and license
 

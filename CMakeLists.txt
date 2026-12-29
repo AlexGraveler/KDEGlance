@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 KDEGlance contributors
 cmake_minimum_required(VERSION 3.22)
 
-project(kdeglance VERSION 2.1.1 LANGUAGES CXX)
+project(kdeglance VERSION 2.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -92,7 +92,7 @@ install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/kdeglance)
 install(FILES README.md COPYING LICENSE CHANGELOG.md RELEASE-NOTES.md CONTRIBUTING.md
         DESTINATION ${CMAKE_INSTALL_DOCDIR})
 install(FILES docs/ARCHITECTURE.md docs/FORMATS.md docs/TESTING.md docs/INSTALL.md
-        docs/RELEASE-VALIDATION.md docs/MANUAL-ACCEPTANCE.md
+        docs/RELEASE-VALIDATION.md docs/MANUAL-ACCEPTANCE.md docs/LOCAL-TEST-2.2.0.md
         DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs)
 install(DIRECTORY docs/screenshots/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs/screenshots
         FILES_MATCHING PATTERN "*.png")

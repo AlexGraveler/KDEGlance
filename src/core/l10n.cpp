@@ -13,6 +13,19 @@ namespace
 const QHash<QString, QString> &russian()
 {
     static const QHash<QString, QString> table{
+        {QStringLiteral("PDF scroll speed"),QStringLiteral("Скорость прокрутки PDF")},
+        {QStringLiteral("PDF tuning · Ctrl+Shift+S"),QStringLiteral("Настройка PDF · Ctrl+Shift+S")},
+        {QStringLiteral("Default"),QStringLiteral("По умолчанию")},
+        {QStringLiteral("Previous file:"),QStringLiteral("Предыдущий файл:")},
+        {QStringLiteral("Next file:"),QStringLiteral("Следующий файл:")},
+        {QStringLiteral("Audio playback:"),QStringLiteral("Воспроизведение аудио:")},
+        {QStringLiteral("Video playback:"),QStringLiteral("Воспроизведение видео:")},
+        {QStringLiteral("Remember Play/Pause"),QStringLiteral("Запоминать Play/Pause")},
+        {QStringLiteral("Always play"),QStringLiteral("Всегда воспроизводить")},
+        {QStringLiteral("Always open paused"),QStringLiteral("Всегда открывать на паузе")},
+        {QStringLiteral("Saved size of this module was reset"),QStringLiteral("Сохранённый размер текущего модуля сброшен")},
+        {QStringLiteral("Tip: a double middle click resets only this module’s remembered window size."),QStringLiteral("Двойной щелчок средней кнопкой сбрасывает только сохранённый размер текущего модуля.")},
+
         {QStringLiteral("Filename display"), QStringLiteral("Отображение имени файла")},
         {QStringLiteral("Do not show"), QStringLiteral("Не показывать")},
         {QStringLiteral("Show at top"), QStringLiteral("Показывать сверху")},

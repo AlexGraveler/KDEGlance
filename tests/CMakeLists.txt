@@ -93,3 +93,14 @@ add_dependencies(defaultopentest residentopenprobe)
 target_compile_definitions(defaultopentest PRIVATE TEST_RESIDENT_PROBE="$<TARGET_FILE:residentopenprobe>")
 
 kdeglance_test(presentationtest SOURCES viewer/presentationtest.cpp LIBS kdeglance_viewer)
+
+kdeglance_test(localfeaturestest SOURCES viewer/localfeaturestest.cpp LIBS kdeglance_viewer)
+
+add_test(NAME expandedofficeformats COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/documents/expanded-office.py $<TARGET_FILE:kdeglance> ${CMAKE_CURRENT_BINARY_DIR}/expanded-office-samples $<TARGET_FILE:officepreviewprobe>)
+set_tests_properties(expandedofficeformats PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;KDEGLANCE_LANG=en" TIMEOUT 600 SKIP_RETURN_CODE 77)
+
+add_executable(officepreviewprobe viewer/officepreviewprobe.cpp)
+target_link_libraries(officepreviewprobe PRIVATE kdeglance_viewer Qt6::Test)
+
+add_executable(performanceprobe viewer/performanceprobe.cpp)
+target_link_libraries(performanceprobe PRIVATE kdeglance_viewer Qt6::Test)

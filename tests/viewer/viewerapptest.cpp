@@ -170,10 +170,11 @@ private Q_SLOTS:
             QTest::mouseMove(view, center - QPoint(20, 15));
             QTest::mouseRelease(view, Qt::LeftButton, {}, center - QPoint(20, 15));
             QCOMPARE(view->zoomOffset(), offset - QPointF(20, 15));
+            const auto beforeReset=view->zoomScale();
             QTest::mouseClick(view, Qt::MiddleButton, {}, center);
             QTest::mouseClick(view, Qt::MiddleButton, {}, center);
-            QVERIFY(view->isFitMode());
-            QCOMPARE(view->zoomScale(), 1.0);
+            QVERIFY(!view->isFitMode());
+            QCOMPARE(view->zoomScale(),beforeReset);
         }
         app.Close();
     }

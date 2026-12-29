@@ -49,6 +49,45 @@ private:
     }
 
 private Q_SLOTS:
+    void independentPlayPausePreference()
+    {
+        Settings settings(path(u"play-pause-memory.json"_s));
+        MediaView view(&settings);view.resize(640,400);view.show();
+        QVERIFY(loadAndWait(view,u"plain.wav"_s));
+        QVERIFY(waitFor([&]{return view.player()->playbackState()==QMediaPlayer::PlayingState;}));
+        view.controls()->playPauseClicked();
+        QVERIFY(waitFor([&]{return view.player()->playbackState()==QMediaPlayer::PausedState;}));
+        QVERIFY(!settings.modulePlaying(SizeCategory::Audio));QVERIFY(settings.modulePlaying(SizeCategory::Video));
+        view.unload();QVERIFY(loadAndWait(view,u"plain.wav"_s));
+        QVERIFY(view.player()->playbackState()!=QMediaPlayer::PlayingState);
+        QVERIFY(loadAndWait(view,u"clip.mkv"_s));
+        QVERIFY(waitFor([&]{return view.player()->playbackState()==QMediaPlayer::PlayingState;}));
+        view.controls()->playPauseClicked();QVERIFY(!settings.modulePlaying(SizeCategory::Video));
+        QVERIFY(loadAndWait(view,u"plain.wav"_s));QVERIFY(view.player()->playbackState()!=QMediaPlayer::PlayingState);
+        view.controls()->playPauseClicked();QVERIFY(settings.modulePlaying(SizeCategory::Audio));
+        view.player()->stop();view.unload();QVERIFY(settings.modulePlaying(SizeCategory::Audio));
+        QVERIFY(!settings.modulePlaying(SizeCategory::Video));QVERIFY(settings.save());
+        Settings reload(settings.filePath());reload.load();QVERIFY(reload.modulePlaying(SizeCategory::Audio));QVERIFY(!reload.modulePlaying(SizeCategory::Video));
+        settings.setModulePlaying(SizeCategory::Audio,true);QVERIFY(loadAndWait(view,u"plain.wav"_s));
+        QVERIFY(waitFor([&]{return view.player()->mediaStatus()==QMediaPlayer::EndOfMedia;},7000));
+        QVERIFY(settings.modulePlaying(SizeCategory::Audio));
+    }
+
+    void streamClassificationUsesItsOwnPreference()
+    {
+        Settings settings(path(u"stream-intent.json"_s));
+        MediaView view(&settings);view.resize(640,400);view.show();
+        QVERIFY(loadAndWait(view,u"plain.wav"_s));
+        QVERIFY(waitFor([&]{return view.player()->playbackState()==QMediaPlayer::PlayingState;}));
+        view.controls()->playPauseClicked();QVERIFY(!settings.modulePlaying(SizeCategory::Audio));
+        // Stream kind is initially unknown/audio; actual video metadata must
+        // choose the VIDEO preference, not the previous audio click's override.
+        view.loadStream(QUrl::fromLocalFile(path(u"clip.mkv"_s)),u"video stream"_s);
+        QVERIFY(waitFor([&]{return view.hasVideo() && view.isLoaded() && view.player()->playbackState()==QMediaPlayer::PlayingState;}));
+        QVERIFY(!settings.modulePlaying(SizeCategory::Audio));QVERIFY(settings.modulePlaying(SizeCategory::Video));
+        view.unload();
+    }
+
     void decoderErrorDefersSourceCleanup()
     {
         Settings settings(path(u"decoder-error-settings.json"_s));

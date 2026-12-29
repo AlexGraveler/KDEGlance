@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           kdeglance
-Version:        2.1.1
+Version:        2.2.0
 Release:        1%{?dist}
 Summary:        Quick Look style file previews for Dolphin
 License:        GPL-3.0-or-later
 URL:            https://github.com/AlexGraveler/KDEGlance
-Source0:        https://github.com/AlexGraveler/KDEGlance/releases/download/v%{version}/%{name}-%{version}.tar.gz
+Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  gcc-c++
 BuildRequires:  cmake
@@ -102,6 +102,9 @@ QT_QPA_PLATFORM=offscreen %ctest --output-on-failure --timeout 900
 %{_datadir}/kdeglance/
 
 %changelog
+* Thu Dec 24 2026 KDEGlance contributors - 2.2.0-1
+- Add document selection, office previews and contextual PDF settings.
+
 * Tue Dec 01 2026 KDEGlance contributors - 2.1.1-1
 - Fixed an issue where files with leading whitespace in their names could display an empty, transparent preview window on KDE Plasma Wayland.
 

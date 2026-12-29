@@ -1,6 +1,6 @@
 pkgbase = kdeglance
 	pkgdesc = File previews for Dolphin: images, RAW, audio, video and documents
-	pkgver = 2.1.1
+	pkgver = 2.2.0
 	pkgrel = 1
 	url = https://github.com/AlexGraveler/KDEGlance
 	install = kdeglance.install
@@ -40,6 +40,7 @@ pkgbase = kdeglance
 	depends = ffmpeg
 	depends = hicolor-icon-theme
 	optdepends = libreoffice: Office document previews (DOC, DOCX, ODT and other supported formats)
+	optdepends = calligra: optional native converter for DOC, DOCX, ODT, PPT and ODP
 	optdepends = kio-extras: SMB and additional network protocols
 	optdepends = libheif: HEIF/HEIC photos (kimageformats plugin)
 	optdepends = libavif: AVIF images (kimageformats plugin)
@@ -48,7 +49,7 @@ pkgbase = kdeglance
 	optdepends = openjpeg2: JPEG 2000 images (kimageformats plugin)
 	optdepends = fluidsynth: MIDI playback
 	optdepends = soundfont-fluid: General MIDI SoundFont for fluidsynth
-	source = https://github.com/AlexGraveler/KDEGlance/releases/download/v2.1.1/kdeglance-2.1.1.tar.gz
-	sha256sums = 7dc0e844a0d0cac0e3355dbe0b1d5b0079b5b4f819beb981230ca75d6ae10926
+	source = https://github.com/AlexGraveler/KDEGlance/releases/download/v2.2.0/kdeglance-2.2.0.tar.gz
+	sha256sums = ddec8e75e239e623d91bb8adbbecc7470ca3cdae595b0868808cdeca7fad8ce7
 
 pkgname = kdeglance

@@ -1,0 +1,7 @@
+kdeglance (2.2.0-1) unstable; urgency=medium
+
+  * Release based on the Debian packaging contributed by Tim Barrass (#7).
+  * Independent Play/Pause memory, text selection and office formats.
+  * Correct optional converters, Qt6 image plugins and user unit reload.
+
+ -- KDEGlance contributors <noreply@github.com>  Thu, 24 Dec 2026 12:00:00 +0100
